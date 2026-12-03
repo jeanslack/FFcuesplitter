@@ -242,7 +242,7 @@ class FFCueSplitter(FFMpeg, CueParser):
 
             if not os.path.exists(tracksrc):
                 logging.warning('Not found: "%s"',
-                                os.path.abspath(trackname))
+                                os.path.abspath(tracksrc))
 
                 if str(trackname) in sourcesplits:
                     sourcesplits.pop(str(trackname))
