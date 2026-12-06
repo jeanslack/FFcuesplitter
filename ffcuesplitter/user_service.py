@@ -2,13 +2,13 @@
 First release: January 28 2023
 
 Name: user_service.py
-Porpose: Services for the end user.
+Purpose: Services for the end user.
 Platform: all
 Writer: jeanslack <jeanlucperni@gmail.com>
 license: GPL3
 Copyleft: (C) 2026 Gianluca Pernigotto <jeanlucperni@gmail.com>
-Rev: June 10 2025
-Code checker: flake8, pylint
+Rev: Dec.05.2026
+Code checker: ruff
 ####################################################################
 
 This file is part of FFcuesplitter.
@@ -24,15 +24,22 @@ This file is part of FFcuesplitter.
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with FFcuesplitter.  If not, see <http://www.gnu.org/licenses/>.
+    along with FFcuesplitter.  If not, see <http://gnu.org>.
 """
+
+from __future__ import annotations
+
+import logging
 import os
 import shutil
 import tempfile
-import logging
+from collections.abc import Sequence
+
 from ffcuesplitter.cuesplitter import FFCueSplitter
 from ffcuesplitter.exceptions import FFCueSplitterError
 from ffcuesplitter.utils import remove_source_file
+
+logger = logging.getLogger(__name__)
 
 
 class FileSystemOperations(FFCueSplitter):
@@ -58,89 +65,110 @@ class FileSystemOperations(FFCueSplitter):
     of the `cuesplitter` module on `ffcuesplitter` package.
 
     Also, visit the wiki page at:
-    https://github.com/jeanslack/FFcuesplitter/wiki/Usage-from-Python
+    https://github.com
     """
-    # ----------------------------------------------------------------#
 
-    def del_orig_files(self):
+    def del_orig_files(self) -> bool:
         """
         Remove the CUE file and the original audio file
         from the filesystem. If either one is missing, no
         deletion will be applied.
-        Return True if deletion was successfull, False otherwise.
+        Return True if deletion was successful, False otherwise.
         """
-        cuef = self.kwargs['filename']
+        cuef = self.kwargs["filename"]
         audf = self.audiosource
-        ret = remove_source_file(cuef, audf)
-        if ret is True:
-            logging.info("Deleting CUE file: '%s'", cuef)
-            logging.info("Deleting audio source file: '%s'", audf)
+        if not audf:
+            logger.warning("File deletion failed, audio source is missing")
+            return False
+
+        ret = bool(remove_source_file(cuef, audf))
+        if ret:
+            logger.info("Deleting CUE file: '%s'", cuef)
+            logger.info("Deleting audio source file: '%s'", audf)
         else:
-            logging.warning("File deletion failed, source files are missing")
-    # ----------------------------------------------------------------#
+            logger.warning("File deletion failed, source files are missing")
+        return ret
 
-    def dry_run_mode(self):
+    # -------------------------------------------------------------#
+
+    def dry_run_mode(self) -> None:
         """
-        lists recipes in dry run mode.
+        Lists recipes in dry run mode.
         """
-        self.kwargs['tempdir'] = self.kwargs['outputdir']
+        self.kwargs["tempdir"] = self.kwargs["outputdir"]
         recipes = self.commandargs(self.audiotracks)
-        for args in recipes['recipes']:
-            msg = f'{args[0]}\n'
-            logging.info(msg)
-    # ----------------------------------------------------------------#
+        for args in recipes["recipes"]:
+            logger.info("%s\n", args[0])
 
-    def check_for_overwriting(self):
+    # -------------------------------------------------------------#
+
+    def check_for_overwriting(self) -> bool:
         """
         Checking user options for overwriting files.
         """
-        outputdir = self.kwargs['outputdir']
-        overwr = self.kwargs['overwrite']
-        tracks = self.audiotracks.copy()
+        outputdir = self.kwargs["outputdir"]
+        overwr = self.kwargs["overwrite"]
 
-        if overwr == 'always':
-            logging.info("Overwrite existing file because "
-                         "you specified the 'always' option")
+        if overwr == "always":
+            logger.info(
+                "Overwrite existing file because "
+                "you specified the 'always' option"
+            )
             return False
 
-        if overwr == 'never':
-            logging.info("Do not overwrite any files because "
-                         "you specified 'never' option")
+        if overwr == "never":
+            logger.info(
+                "Do not overwrite any files because "
+                "you specified 'never' option"
+            )
             return True
 
-        for data in tracks:  # self.audiotracks
-            track = (f"{str(data['TRACK_NUM']).rjust(2, '0')} - "
-                     f"{data['FILE_TITLE']}.{self.kwargs['outputformat']}")
+        tracks_to_keep = []
+        for idx, data in enumerate(self.audiotracks):
+            track_num = str(data["TRACK_NUM"]).zfill(2)
+            track = (
+                f"{track_num} - {data['FILE_TITLE']}"
+                f".{self.kwargs['outputformat']}"
+            )
             pathfile = os.path.join(outputdir, track)
 
             if os.path.exists(pathfile):
-                if overwr in ('n', 'N', 'y', 'Y', 'ask'):
+                if overwr in ("n", "N", "y", "Y", "ask"):
                     while True:
-                        logging.warning("File already exists: '%s'",
-                                        os.path.join(outputdir, track))
-                        overwr = input("\033[33;1mOverwrite? "
-                                       "[Y/n/always/never]\033[0m > ")
-                        if overwr in ('Y', 'y', 'n', 'N', 'always', 'never'):
+                        logger.warning("File already exists: '%s'", pathfile)
+                        overwr = input(
+                            "\033[33;1mOverwrite? [Y/n/always/never]\033[0m > "
+                        )
+                        if overwr in ("Y", "y", "n", "N", "always", "never"):
                             break
-                        logging.error("Invalid option '%s'", overwr)
-                        continue
-                if overwr == 'never':
-                    logging.info("Do not overwrite any files because "
-                                 "you specified 'never' option")
+                        logger.error("Invalid option '%s'", overwr)
+
+                if overwr == "never":
+                    logger.info(
+                        "Do not overwrite any files because "
+                        "you specified 'never' option"
+                    )
                     return True
 
-            if overwr in ('n', 'N'):
-                del self.audiotracks[self.audiotracks.index(data)]
+            if overwr in ("n", "N"):
+                continue
 
-            elif overwr in ('y', 'Y', 'always', 'never', 'ask'):
-                if overwr == 'always':
-                    logging.info("Overwrite existing file because "
-                                 "you specified the 'always' option")
-                    return False
+            if overwr == "always":
+                logger.info(
+                    "Overwrite existing file because "
+                    "you specified the 'always' option"
+                )
+                self.audiotracks = tracks_to_keep + self.audiotracks[idx:]
+                return False
+
+            tracks_to_keep.append(data)
+
+        self.audiotracks = tracks_to_keep
         return False
-    # ----------------------------------------------------------------#
 
-    def move_files_to_outputdir(self):
+    # -------------------------------------------------------------#
+
+    def move_files_to_outputdir(self) -> None:
         """
         All files are processed in a /temp dir. After the split
         operation is complete, all tracks are moved from /temp dir
@@ -150,21 +178,22 @@ class FileSystemOperations(FFCueSplitter):
             FFCueSplitterError
         Returns:
             None
-
         """
-        logging.info("Move files to: '%s'",
-                     os.path.abspath(self.kwargs['outputdir']))
-        outputdir = self.kwargs['outputdir']
+        outputdir = self.kwargs["outputdir"]
+        logger.info("Move files to: '%s'", os.path.abspath(outputdir))
 
-        for track in os.listdir(self.kwargs['tempdir']):
+        for track in os.listdir(self.kwargs["tempdir"]):
             try:
-                shutil.move(os.path.join(self.kwargs['tempdir'], track),
-                            os.path.join(outputdir, track))
+                shutil.move(
+                    os.path.join(self.kwargs["tempdir"], track),
+                    os.path.join(outputdir, track),
+                )
             except Exception as error:
                 raise FFCueSplitterError(error) from error
-    # ----------------------------------------------------------------#
 
-    def work_on_temporary_directory(self):
+    # -------------------------------------------------------------#
+
+    def work_on_temporary_directory(self) -> None:
         """
         Automates the work in a temporary context using tempfile.
 
@@ -172,36 +201,31 @@ class FileSystemOperations(FFCueSplitter):
             FFCueSplitterError
         Returns:
             None
-
         """
         if not self.audiotracks:
-            raise FFCueSplitterError('No audio tracks')
+            raise FFCueSplitterError("No audio tracks")
 
-        with tempfile.TemporaryDirectory(suffix=None,
-                                         prefix='ffcuesplitter_',
-                                         dir=None) as tmpdir:
-            self.kwargs['tempdir'] = tmpdir
+        with tempfile.TemporaryDirectory(prefix="ffcuesplitter_") as tmpdir:
+            self.kwargs["tempdir"] = tmpdir
             recipes = self.commandargs(self.audiotracks)
 
-            logging.info("Temporary Target: '%s'", self.kwargs['tempdir'])
-            logging.info("Extracting audio tracks (type Ctrl+c to stop):")
+            logger.info("Temporary Target: '%s'", self.kwargs["tempdir"])
+            logger.info("Extracting audio tracks (type Ctrl+c to stop):")
 
-            count = 0
-            lengh = len(recipes['recipes'])
-            for args in recipes['recipes']:
-                count += 1
-                msg = (f'Write Track {count}/{lengh} >> '
-                       f'"{args[1]["titletrack"]}" ...')
-                logging.info(msg)
-                self.command_runner(args[0], args[1]['duration'])
+            total = len(recipes["recipes"])
+            for count, args in enumerate(recipes["recipes"], start=1):
+                logger.info(
+                    'Write Track %d/%d >> "%s" ...',
+                    count,
+                    total,
+                    args[1]["titletrack"],
+                )
+                self.command_runner(args[0], args[1]["duration"])
 
-            logging.info("...done exctracting")
-            # You must move the files from within the temporary context
+            logger.info("...done extracting")
             self.move_files_to_outputdir()
-            # remove source file if `del_orig_files` argument is given.
-            if self.kwargs['del_orig_files']:
+            if self.kwargs["del_orig_files"]:
                 self.del_orig_files()
-# ------------------------------------------------------------------------
 
 
 class FileFinder:
@@ -229,77 +253,83 @@ class FileFinder:
     or dirnames are given, they will be returned with the
     `INEXISTENT` key. All files found will be returned with
     the FOUND key.
-
     """
-    def __init__(self, target: str = ''):
-        """
-        target: Expects a str('pathdir') or a list of ('pathdirs',)
 
+    def __init__(self, target: str | Sequence[str] = "") -> None:
         """
-        self.filtered = None
-        self.rejected = None  # add here only if it's file
-        self.nonexistent = None
-        self.target = tuple((target,)) if isinstance(target, str) else target
+        target: Expects a str('pathdir') or a sequence of ('pathdirs',)
+        """
+        self.filtered: list[str] = []
+        self.rejected: list[str] = []
+        self.nonexistent: list[str] = []
+        self.target: Sequence[str] = (
+            (target,) if isinstance(target, str) else target
+        )
+
     # -------------------------------------------------------------#
 
-    def find_files_recursively(self, suffix: str = '') -> dict:
+    def find_files_recursively(
+        self, suffix: str | Sequence[str] = ""
+    ) -> dict[str, list[str]]:
         """
-        find files in recursive mode.
-        suffix: Expects a str(.suffix) or a list of (.suffixes,)
+        Find files in recursive mode.
+        suffix: Expects a str(.suffix) or a sequence of (.suffixes,)
         Returns: dict
-
         """
         self.filtered = []
-        self.rejected = []  # add here only if it's file
+        self.rejected = []
         self.nonexistent = []
-        suffix = tuple((suffix,)) if isinstance(suffix, str) else suffix
+        suffixes = (suffix,) if isinstance(suffix, str) else tuple(suffix)
 
-        fileswalk = {}
-        for dirs in self.target:
-            if os.path.exists(dirs):
-                if os.path.isdir(dirs):
-                    for root, alldirs, allfiles in os.walk(dirs):
-                        fileswalk[root] = list(alldirs + allfiles)
-                else:
-                    self.rejected.append(dirs)  # only existing files
-            else:
-                self.nonexistent.append(dirs)  # all non-existing files/dirs
-        for path, name in fileswalk.items():
-            for files in name:
-                if os.path.splitext(files)[1] in suffix:
-                    self.filtered.append(os.path.join(path, files))
+        for target_dir in self.target:
+            if not os.path.exists(target_dir):
+                self.nonexistent.append(target_dir)
+                continue
 
-        return {"FOUND": self.filtered,
-                "DISCARDED": self.rejected,
-                "INEXISTENT": self.nonexistent
-                }
+            if not os.path.isdir(target_dir):
+                self.rejected.append(target_dir)
+                continue
+
+            for root, _, allfiles in os.walk(target_dir):
+                for filename in allfiles:
+                    if os.path.splitext(filename)[1] in suffixes:
+                        self.filtered.append(os.path.join(root, filename))
+
+        return {
+            "FOUND": self.filtered,
+            "DISCARDED": self.rejected,
+            "INEXISTENT": self.nonexistent,
+        }
+
     # -------------------------------------------------------------#
-
-    def find_files(self, suffix: str = '') -> dict:
+    def find_files(
+        self, suffix: str | Sequence[str] = ""
+    ) -> dict[str, list[str]]:
         """
-        find files in non-recursive mode.
-        suffix: Expects a str(.suffix) or a list of (.suffixes,)
+        Find files in non-recursive mode.
+        suffix: Expects a str(.suffix) or a sequence of (.suffixes,)
         Returns: dict
-
         """
         self.filtered = []
-        self.rejected = []  # add here only if it's file
+        self.rejected = []
         self.nonexistent = []
-        suffix = tuple((suffix,)) if isinstance(suffix, str) else suffix
+        suffixes = (suffix,) if isinstance(suffix, str) else tuple(suffix)
 
-        for dirs in self.target:
-            if os.path.exists(dirs):
-                if os.path.isdir(dirs):
-                    for files in os.listdir(dirs):
-                        if os.path.splitext(files)[1] in suffix:
-                            self.filtered.append(os.path.join(dirs, files))
-                else:
-                    self.rejected.append(dirs)  # only existing files
-            else:
-                self.nonexistent.append(dirs)  # all non-existing files/dirs
+        for target_dir in self.target:
+            if not os.path.exists(target_dir):
+                self.nonexistent.append(target_dir)
+                continue
 
-        return {"FOUND": self.filtered,
-                "DISCARDED": self.rejected,
-                "INEXISTENT": self.nonexistent
-                }
-# ------------------------------------------------------------------------
+            if not os.path.isdir(target_dir):
+                self.rejected.append(target_dir)
+                continue
+
+            for filename in os.listdir(target_dir):
+                if os.path.splitext(filename)[1] in suffixes:
+                    self.filtered.append(os.path.join(target_dir, filename))
+
+        return {
+            "FOUND": self.filtered,
+            "DISCARDED": self.rejected,
+            "INEXISTENT": self.nonexistent,
+        }

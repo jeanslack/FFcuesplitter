@@ -1,3 +1,25 @@
+----------------------------------------------
+The biggest likely performance cost is the FFmpeg work per track, especially for later tracks in a large source file. The Python-side costs are generally smaller, but there are a couple of avoidable scaling issues.
+
+    [DONE] Each track launches a separate FFmpeg process, and seeks after opening the input. The app builds one command per track, places -ss after -i, then runs the commands sequentially. For a track far into a source, FFmpeg may need to decode and discard earlier audio before reaching the requested start; repeating that for many tracks can add up.
+    Command construction · Sequential execution
+    Possible improvement: benchmark moving -ss before -i for faster seeking, while checking that the resulting cuts remain accurate for the supported formats. For larger gains, investigate processing multiple cuts from one source in fewer FFmpeg invocations.
+
+   [DONE] Track-end lookup can become quadratic per source file. TrackContext.end scans the file’s track list to find the current track. The splitter accesses it for each track, so a file with n tracks can do roughly O(n²) lookup work.
+    End lookup · Access in the track loop
+    Possible improvement: use the next track’s start when iterating the ordered track list, or precompute each track’s end once.
+
+    [DONE] Recursive file discovery retains the whole directory tree in memory. It builds a dictionary of every walked directory and its entries before filtering for cue files. This is likely fine for ordinary music folders, but can use excess memory and delay results when scanning very large trees.
+    Recursive discovery
+    Possible improvement: filter files as os.walk yields each directory, rather than collecting all entries first.
+
+In practice, FFmpeg decoding/encoding is likely to dominate; the quadratic lookup and recursive-scan memory use are more noticeable with unusually large inputs. These are code-based risks, not measured bottlenecks.
+--------------------------------------------------
+
+Fix flushing on writting log file?
+Fix /debian dir
+--------------------------------------------------
+
 
 
 

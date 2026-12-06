@@ -1,3 +1,37 @@
++--------------------------------+
+December 06 2026  Version 1.1.1
++--------------------------------+
+
+  * Requires Python version >= 3.11 (Because Python3.10 EOL).
+  * Completely refactored code #57
+  * Improved code for Python >= 3.11 compatibility using Ruff linter. #57
+  * Improved pyproject.toml file to make linter rules more consistent and
+    centralized. #57
+  * Fixed pyproject.toml development/build optional package using hatchling see
+    [project.optional-dependencies]. Also this fix removes `setuptools` from
+    dependencies. #57
+  * Improved recursive file discovery filtering files as os.walk yields each
+    directory, rather than collecting all entries first. #57
+  * Fixed portability issues on ffprobe.py/ffmpeg.py wrappers. #57
+  * Removed Popen wrapper on utils.py file, in favor of a more modern interface
+    to subprocess. #57
+  * Cross-platform command execution: Replaced string-based command parsing
+    with structured argument lists passed directly to subprocess.Popen,
+    preventing issues with file paths containing spaces, quotes, or backslashes
+    on Windows, macOS, and Linux. #57
+  * Use "fast-seek" by placing `-ss` before `-i` in `ffmpeg.py`; this
+    significantly speeds up the splitting of individual tracks from a long
+    album (as FFmpeg jumps directly to the required frames without decoding all
+    the preceding audio). Note that this behavior does not apply when using
+    `-copy` mode (see below). #57
+  * In stream-copy mode, placing `-ss` before `-i` can be imprecise for formats
+    with large frames (e.g., MP3, OGG); therefore, when using copy mode, it is
+    safer to keep `-ss` and `-to` after the `-i` argument. #57
+  * Optimized `TrackContext.end` in `cue_parser.py` to O(1) complexity,
+    replacing the previous approach that searched for the current track within
+    `self.file.tracks` every time (which was O(n²)). #57
+  * Fixed test cases py file. #57
+  * Fixed incorrect path string during message error. #56
 
 +--------------------------------+
 October 08 2026  Version 1.0.32

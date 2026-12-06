@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "ffcuesplitter"
 dynamic = ["version"]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [
   {name = "Gianluca Pernigotto", email = "jeanlucperni@gmail.com"}
 ]
@@ -14,7 +14,7 @@ maintainers = [
   {name = "Gianluca Pernigotto", email = "jeanlucperni@gmail.com"}
 ]
 description = "FFmpeg-based audio splitter for CDDA images associated with .cue files ."
-license =  {text = "GNU General Public License v3 (GPLv3)"}
+license =  "GPL-3.0-or-later"
 keywords = [
     "ffcuesplitter",
     "converter",
@@ -31,11 +31,11 @@ classifiers = [
     "Operating System :: MacOS :: MacOS X",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Multimedia :: Sound/Audio :: Conversion",
     "Topic :: Utilities",
 ]
@@ -43,14 +43,19 @@ dependencies = [
     "charset-normalizer>=3.0.1",
     "tqdm>=4.38.0",
 ]
+
+[project.optional-dependencies]
 build = [
     "build",
     "hatchling",
     "pip",
     "six",
     "wheel",
-    "setuptools",
 ]
+dev = [
+    "ruff",
+]
+
 [tool.hatch.version]
 path = "ffcuesplitter/about.py"
 
@@ -89,3 +94,30 @@ Homepage = "https://github.com/jeanslack/FFcuesplitter"
 Documentation = "https://github.com/jeanslack/FFcuesplitter#readme"
 Wiki = "https://github.com/jeanslack/FFcuesplitter/wiki"
 Tracker = "https://github.com/jeanslack/Videomass/issues"
+
+# --------------- Ruff linter
+[tool.ruff]
+target-version = "py311"
+line-length = 79
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort (ordinamento automatico degli import)
+    "B",    # flake8-bugbear (bug comuni)
+    "UP",   # pyupgrade (sintassi moderna Python 3.10+)
+    "SIM",  # flake8-simplify
+    "RUF",  # regole specifiche di Ruff (inclusa RUF013)
+]
+# ignore = [
+#     "E501", # evita errori sulle docstring lunghe se superano 88 caratteri
+# ]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ffcuesplitter"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

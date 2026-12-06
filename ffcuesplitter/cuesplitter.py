@@ -7,8 +7,8 @@ Platform: all
 Writer: jeanslack <jeanlucperni@gmail.com>
 license: GPL3
 Copyleft: (C) 2026 Gianluca Pernigotto <jeanlucperni@gmail.com>
-Rev: October 08 2026
-Code checker: flake8 and pylint
+Rev: Dec.05.2026
+Code checker: ruff
 ####################################################################
 
 This file is part of FFcuesplitter.
@@ -26,46 +26,48 @@ This file is part of FFcuesplitter.
     You should have received a copy of the GNU General Public License
     along with FFcuesplitter.  If not, see <http://www.gnu.org/licenses/>.
 """
-import os
+
+from __future__ import annotations
+
 import logging
-from dataclasses import dataclass, asdict
+import os
+from dataclasses import asdict, dataclass
+from typing import Any
+
 from charset_normalizer import detect
-from ffcuesplitter.utils import sanitize, fmtstr
-from ffcuesplitter.exceptions import (InvalidFileError,
-                                      FFCueSplitterError,
-                                      )
-from ffcuesplitter.ffprobe import ffprobe
+
+from ffcuesplitter.cue_parser import CueData, CueParser
+from ffcuesplitter.exceptions import FFCueSplitterError, InvalidFileError
 from ffcuesplitter.ffmpeg import FFMpeg
-from ffcuesplitter.cue_parser import CueParser
+from ffcuesplitter.ffprobe import ffprobe
+from ffcuesplitter.utils import fmtstr, sanitize
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
 class DataArgs:
-    """
-    Object to pass and get `ffcuesplitter` arguments
-    """
     filename: str
-    outputdir: str = '.'
-    collection: str = ''
-    outputformat: str = 'flac'
+    outputdir: str = "."
+    collection: str = ""
+    outputformat: str = "flac"
     overwrite: str = "ask"
     characters_encoding: str = "auto"
     del_orig_files: bool = False
-    ffmpeg_cmd: str = 'ffmpeg'
+    ffmpeg_cmd: str = "ffmpeg"
     ffmpeg_loglevel: str = "info"
-    ffprobe_cmd: str = 'ffprobe'
-    ffmpeg_add_params: str = ''
+    ffprobe_cmd: str = "ffprobe"
+    ffmpeg_add_params: str = ""
     progress_meter: str = "standard"
     dry: bool = False
-    prg_loglevel: str = 'info'
+    prg_loglevel: str = "info"
     testpatch: bool = False  # must be `True` only using test cases
 
-    def asdict(self) -> dict:
-        """return dict object"""
+    def asdict(self) -> dict[str, Any]:
         return asdict(self)
 
 
-class FFCueSplitter(FFMpeg, CueParser):
+class FFCueSplitter(FFMpeg):
     """
     This is a subclass derived from the `FFMpeg` base
     class, it implements an interface to fetch the
@@ -90,7 +92,8 @@ class FFCueSplitter(FFMpeg, CueParser):
     the __init__ docstring of this class or type `help(FFCueSplitter)`.
 
     """
-    def __init__(self, **kwargs):
+
+    def __init__(self, **kwargs: Any) -> None:
         """
         ------------------
         Arguments meaning:
@@ -136,50 +139,59 @@ class FFCueSplitter(FFMpeg, CueParser):
         super().__init__()
 
         argsdata = DataArgs(**kwargs)
-        self.kwargs = argsdata.asdict()
+        self.kwargs: dict[str, Any] = argsdata.asdict()
 
-        loglevel = self.kwargs['prg_loglevel']
+        loglevel = self.kwargs["prg_loglevel"]
         nlev = getattr(logging, loglevel.upper(), None)
         if not isinstance(nlev, int):
-            raise ValueError(f'Invalid log level: {loglevel}')
-        logging.basicConfig(format='%(levelname)s: %(message)s', level=nlev)
+            raise TypeError(f"Invalid log level: {loglevel}")
+        logging.basicConfig(format="%(levelname)s: %(message)s", level=nlev)
 
-        self.kwargs['filename'] = os.path.abspath(self.kwargs['filename'])
-        self.kwargs['dirname'] = os.path.dirname(self.kwargs['filename'])
-        outputdir = self.kwargs['outputdir']
-        if outputdir == '.':
-            self.kwargs['outputdir'] = self.kwargs['dirname']
+        self.kwargs["filename"] = os.path.abspath(self.kwargs["filename"])
+        self.kwargs["dirname"] = os.path.dirname(self.kwargs["filename"])
+        outputdir = self.kwargs["outputdir"]
+        if outputdir == ".":
+            self.kwargs["outputdir"] = self.kwargs["dirname"]
         else:
-            self.kwargs['outputdir'] = os.path.abspath(outputdir)
-        basename = os.path.basename(self.kwargs['filename'])
-        fname = os.path.splitext(basename)[0]
-        logn = f'{fname}.ffcuesplitter.log'
-        self.kwargs['logtofile'] = os.path.join(self.kwargs['outputdir'], logn)
-        self.kwargs['tempdir'] = '.'
-        self.audiotracks = None
-        self.probedata = []
-        self.chars_enc = None  # characters encoding data
-        self.cue = None  # data deflacue
-        self.audiosource = None  # absolute path to the source audio file name
+            self.kwargs["outputdir"] = os.path.abspath(outputdir)
+
+        self._update_logpath()
+        self.kwargs["tempdir"] = "."
+        self.audiotracks: list[dict[str, Any]] = []
+        self.probedata: list[dict[str, Any]] = []
+        self.chars_enc: dict[str, Any] = {}  # characters encoding data
+        self.cue: CueData | None = None  # data deflacue
+        self.audiosource: str | None = None  # abs path to the src file name
 
         self.open_cuefile()  # requires to open cue file first
-    # ----------------------------------------------------------------#
 
-    def clear_logfile(self):
+    # -------------------------------------------------------------#
+
+    def _update_logpath(self) -> None:
+        """
+        Updates logtofile keyword pathname on same outputdir
+        """
+        basename = os.path.basename(self.kwargs["filename"])
+        fname = os.path.splitext(basename)[0]
+        logn = f"{fname}.ffcuesplitter.log"
+        self.kwargs["logtofile"] = os.path.join(self.kwargs["outputdir"], logn)
+
+    # -------------------------------------------------------------#
+
+    def clear_logfile(self) -> None:
         """
         Clear the log file before writing it back
         """
-        if os.path.exists(self.kwargs['logtofile']):
-            if os.path.isfile(self.kwargs['logtofile']):
-                with open(self.kwargs['logtofile'],
-                          "w",
-                          encoding='utf-8',
-                          ):
-                    logging.debug("Log file clearing: '%s'",
-                                  self.kwargs['logtofile'])
-    # ----------------------------------------------------------------#
+        logtofile = self.kwargs["logtofile"]
+        if os.path.isfile(logtofile):
+            with open(logtofile, "w", encoding="utf-8"):
+                logger.debug("Log file clearing: '%s'", logtofile)
 
-    def get_track_durations(self, audiotracks):
+    # -------------------------------------------------------------#
+
+    def get_track_durations(
+        self, audiotracks: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
         """
         Gets audio track durations for chunks calcs.
         This method is called by `deflacue_object_handler` method.
@@ -190,35 +202,38 @@ class FFCueSplitter(FFMpeg, CueParser):
             (of type float) for each track.
 
         """
-        if self.kwargs['testpatch']:
-            probe = {'format': {'duration': 6.000000}}
+        if self.kwargs["testpatch"]:
+            probe: dict[str, Any] = {"format": {"duration": 6.000000}}
         else:
-            filename = os.path.join(self.kwargs['dirname'],
-                                    audiotracks[0].get('FILE'))
-            probe = ffprobe(filename, cmd=self.kwargs['ffprobe_cmd'])
+            filename = os.path.join(
+                self.kwargs["dirname"], audiotracks[0]["FILE"]
+            )
+            probe = ffprobe(filename, cmd=self.kwargs["ffprobe_cmd"])
             self.probedata.append(probe)
 
-        durations = []
-        for idx in enumerate(audiotracks):
-            if idx[0] != len(audiotracks) - 1:  # minus last
-                trk = (audiotracks[idx[0] + 1]['START']
-                       - audiotracks[idx[0]]['START']) / (44100)
-                durations.append(trk)
+        rate = 44100
+        durations: list[float] = []
+        for idx in range(len(audiotracks) - 1):  # minus last
+            trk = (
+                audiotracks[idx + 1]["START"] - audiotracks[idx]["START"]
+            ) / rate
+            durations.append(trk)
 
+        total_duration = float(probe["format"]["duration"])
         if not durations:
-            last = (float(probe['format']['duration'])
-                    - audiotracks[0]['START'] / 44100)
+            last = total_duration - (audiotracks[0]["START"] / rate)
         else:
-            last = float(probe['format']['duration']) - sum(durations)
+            last = total_duration - sum(durations)
         durations.append(last)
 
-        for keydur, remain in zip(audiotracks, durations):
-            keydur['DURATION'] = remain
+        for track_data, remain in zip(audiotracks, durations, strict=True):
+            track_data["DURATION"] = remain
 
         return audiotracks
-    # ----------------------------------------------------------------#
 
-    def deflacue_object_handler(self):
+    # -------------------------------------------------------------#
+
+    def deflacue_object_handler(self) -> list[dict[str, Any]]:
         """
         Handles `CueParser` data from deflacue.
         Raises:
@@ -226,52 +241,65 @@ class FFCueSplitter(FFMpeg, CueParser):
         Returns:
             'audiotracks' list object
         """
+        if self.cue is None:
+            raise FFCueSplitterError("Cue data has not been parsed yet.")
+
         self.audiotracks = []
         cd_info = self.cue.meta.data
         tracks = self.cue.tracks
-        sourcesplits = {k: [] for k in [str(x.file.path) for x in tracks]}
+        sourcesplits: dict[str, list[dict[str, Any]]] = {
+            x.file.path: [] for x in tracks
+        }
 
-        if self.kwargs['collection']:  # Artist&Album names to sanitize
-            self.custon_destination_dir(cd_info['PERFORMER'], cd_info['ALBUM'])
+        if self.kwargs["collection"]:  # Artist&Album names to sanitize
+            self.custon_destination_dir(cd_info["PERFORMER"], cd_info["ALBUM"])
 
         self.clear_logfile()  # erases previous log file data
 
-        for track in enumerate(tracks):
-            trackname = track[1].file.path
-            tracksrc = os.path.join(self.kwargs['dirname'], track[1].file.path)
+        for track in tracks:
+            trackname = track.file.path
+            tracksrc = os.path.join(self.kwargs["dirname"], trackname)
 
             if not os.path.exists(tracksrc):
-                logging.warning('Not found: "%s"',
-                                os.path.abspath(tracksrc))
+                logger.warning('Not found: "%s"', tracksrc)
 
-                if str(trackname) in sourcesplits:
-                    sourcesplits.pop(str(trackname))
+                if trackname in sourcesplits:
+                    sourcesplits.pop(trackname)
                     if not sourcesplits:
-                        raise FFCueSplitterError(f'No audio track found: '
-                                                 f'«{trackname}»')
+                        raise FFCueSplitterError(
+                            f"No audio track found: «{trackname}»"
+                        )
                 continue
 
-            data = {'FILE': str(trackname), **cd_info, **track[1].data}
-            data['TITLE'] = fmtstr(track[1].title)  # to metadata
-            data['COMMENT'] = fmtstr(cd_info['COMMENT'])  # to metadata
-            data['FILE_TITLE'] = f"{sanitize(track[1].title)}"  # to filename
-            data['START'] = track[1].start
+            data: dict[str, Any] = {"FILE": trackname, **cd_info, **track.data}
+            data["TITLE"] = fmtstr(track.title)  # to metadata
+            data["COMMENT"] = fmtstr(cd_info.get("COMMENT", ""))  # to metadata
+            data["FILE_TITLE"] = sanitize(track.title)  # to filename
+            data["START"] = track.start
 
-            if track[1].end != 0:
-                data['END'] = track[1].end
+            if track.end != 0:
+                data["END"] = track.end
 
-            if f"{data['FILE']}" in sourcesplits.keys():
-                sourcesplits[f'{data["FILE"]}'].append(data)
+            if data["FILE"] in sourcesplits:
+                sourcesplits[data["FILE"]].append(data)
+
+        if not sourcesplits:
+            raise FFCueSplitterError(
+                "No valid audio tracks found in CUE sheet."
+            )
 
         for chunk in sourcesplits.values():
-            self.audiotracks += self.get_track_durations(chunk)
+            if chunk:
+                self.audiotracks += self.get_track_durations(chunk)
 
-        self.audiosource = os.path.abspath(list(sourcesplits.keys())[0])
+        first_source = next(iter(sourcesplits))
+        self.audiosource = os.path.join(self.kwargs["dirname"], first_source)
 
         return self.audiotracks
-    # ----------------------------------------------------------------#
 
-    def custon_destination_dir(self, author, album):
+    # -------------------------------------------------------------#
+
+    def custon_destination_dir(self, author: str, album: str) -> None:
         """
         Set author/album-name as possible sub-directories
         for audio collections. This method overwrites
@@ -281,65 +309,63 @@ class FFCueSplitter(FFMpeg, CueParser):
 
         Raise FFCueSplitterError otherwise
         """
-        subdirs = None
+        collection = self.kwargs["collection"]
+        sanitized_author = sanitize(author) or "Unknown Author"
+        sanitized_album = sanitize(album) or "Unknown Album"
 
-        if self.kwargs['collection'] == 'author+album':
-            author = 'Unknown Author' if not sanitize(author) else author
-            album = 'Unknown Album' if not sanitize(album) else album
-            subdirs = os.path.join(sanitize(author), sanitize(album))
-
-        elif self.kwargs['collection'] == 'author':
-            author = 'Unknown Author' if not sanitize(author) else author
-            subdirs = f"{sanitize(author)}"
-
-        elif self.kwargs['collection'] == 'album':
-            album = 'Unknown Album' if not sanitize(album) else album
-            subdirs = f"{sanitize(album)}"
-
-        if subdirs:
-            self.kwargs['outputdir'] = os.path.join(self.kwargs['outputdir'],
-                                                    subdirs)
-            basename = os.path.basename(self.kwargs['filename'])
-            fname = os.path.splitext(basename)[0]
-            logn = f'{fname}.ffcuesplitter.log'
-            self.kwargs['logtofile'] = os.path.join(self.kwargs['outputdir'],
-                                                    logn)
+        if collection == "author+album":
+            subdirs = os.path.join(sanitized_author, sanitized_album)
+        elif collection == "author":
+            subdirs = sanitized_author
+        elif collection == "album":
+            subdirs = sanitized_album
         else:
-            raise FFCueSplitterError(f"Invalid argument: "
-                                     f"'{self.kwargs['collection']}'")
-    # ----------------------------------------------------------------#
+            raise FFCueSplitterError(f"Invalid argument: '{collection}'")
 
-    def check_cuefile(self):
+        self.kwargs["outputdir"] = os.path.join(
+            self.kwargs["outputdir"], subdirs
+        )
+        self._update_logpath()
+
+    # -------------------------------------------------------------#
+
+    def check_cuefile(self) -> None:
         """
         Cue file check
         """
-        filesuffix = os.path.splitext(self.kwargs['filename'])[1]
-        isfile = os.path.isfile(self.kwargs['filename'])
+        filepath = self.kwargs["filename"]
+        filesuffix = os.path.splitext(filepath)[1]
 
-        if not isfile or filesuffix not in ('.cue', '.CUE'):
-            raise InvalidFileError(f"Invalid CUE sheet file: "
-                                   f"'{self.kwargs['filename']}'")
-    # ----------------------------------------------------------------#
+        if not os.path.isfile(filepath) or filesuffix.lower() != ".cue":
+            raise InvalidFileError(f"Invalid CUE sheet file: '{filepath}'")
 
-    def open_cuefile(self):
+    # -------------------------------------------------------------#
+
+    def open_cuefile(self) -> None:
         """
         Gets cue file bytes for character set encoding
         then starts file parsing via deflacue.
         """
-        logging.debug("Processing: '%s'", self.kwargs['filename'])
+        filepath = self.kwargs["filename"]
+        logger.debug("Processing: '%s'", filepath)
         self.check_cuefile()
 
-        if self.kwargs['characters_encoding'] == 'auto':
-            with open(self.kwargs['filename'], 'rb') as file:
+        if self.kwargs["characters_encoding"] == "auto":
+            with open(filepath, "rb") as file:
                 cuebyte = file.read()
-                self.chars_enc = detect(cuebyte)
+                self.chars_enc = dict(detect(cuebyte))
         else:
-            self.chars_enc = {'encoding': self.kwargs['characters_encoding'],
-                              'language': None,
-                              'confidence': None
-                              }
-        logging.info("characters encoding: '%s'", self.chars_enc['encoding'])
-        parser = CueParser.from_file(self.kwargs['filename'],
-                                     encoding=self.chars_enc['encoding'])
+            self.chars_enc = {
+                "encoding": self.kwargs["characters_encoding"],
+                "language": None,
+                "confidence": None,
+            }
+
+        logger.info(
+            "characters encoding: '%s'", self.chars_enc.get("encoding")
+        )
+        parser = CueParser.from_file(
+            filepath, encoding=self.chars_enc.get("encoding")
+        )
         self.cue = parser.run()
         self.deflacue_object_handler()
