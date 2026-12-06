@@ -1,10 +1,12 @@
 """
 Name: info.py
-Porpose: program information strings
+Purpose: program information strings
+Platform: all
 Writer: jeanslack <jeanlucperni@gmail.com>
 license: GPL3
 Copyleft: (C) 2026 Gianluca Pernigotto <jeanlucperni@gmail.com>
-Rev: June 10 2025
+Rev: Dec.06.2026
+Code checker: ruff
 ####################################################################
 
 This file is part of FFcuesplitter.
@@ -22,25 +24,27 @@ This file is part of FFcuesplitter.
     You should have received a copy of the GNU General Public License
     along with FFcuesplitter.  If not, see <http://www.gnu.org/licenses/>.
 """
+
 AUTHOR = "Gianluca Pernigotto - Jeanslack"
-CONTACT = '<jeanlucperni@gmail.com>'
+CONTACT = "<jeanlucperni@gmail.com>"
 MAINTAINER = "Gianluca Pernigotto - Jeanslack"
-COPYLEFT = '2026'
-VERSION = '1.0.32'
-RELEASE = 'October 08 2026'
+COPYLEFT = "2026"
+VERSION = "1.1.1"
+RELEASE = "December 05 2026"
 APPNAME = "FFcuesplitter"
 PKGNAME = "ffcuesplitter"
 LICENSE_NAME = "GPL3 (Gnu Public License)"
 PROJECTURL = "https://github.com/jeanslack/FFcuesplitter"
 GITHUBURL = "https://github.com/jeanslack/FFcuesplitter"
-SHORT_DESCRIPT = ("FFmpeg based audio splitter for CDDA images associated "
-                  "with .cue files.")
+SHORT_DESCRIPT = (
+    "FFmpeg based audio splitter for CDDA images associated with .cue files."
+)
 LONG_DESCRIPT = """FFcuesplitter is a multi-platform CUE sheet splitter
 entirely based on FFmpeg. Splits big audio tracks and automatically embeds tags
 using the information contained in the associated **"CUE"** sheet. It supports
 multiple CUE sheet encodings and many input formats (due to FFmpeg), including
-APE format, without need installing extra audio libs and packages. It has the
-ability to accept both files and directories as input while also working in
+APE format, without needing to install extra audio libs and packages. It has
+the ability to accept both files and directories as input while also working in
 recursive mode. Can be used both as a Python module or by command line."""
 SHORT_LICENSE = f"""
 Copyright - {COPYLEFT} {AUTHOR}

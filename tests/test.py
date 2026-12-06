@@ -1,130 +1,137 @@
-# -*- coding: UTF-8 -*-
+"""
+Purpose: Contains test cases for the FFCueSplitter object.
+Rev: Dec.06.2026
+"""
 
-"""
-Porpose: Contains test cases for the FFCueSplitter object.
-Rev: October 08 2026
-"""
+from __future__ import annotations
+
 import os
 import sys
 import unittest
 
-
 PATH = os.path.realpath(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(PATH)))
 
-try:
-    from ffcuesplitter.cuesplitter import FFCueSplitter
-    from ffcuesplitter.exceptions import InvalidFileError
-
-except ImportError as error:
-    sys.exit(error)
+from ffcuesplitter.cuesplitter import FFCueSplitter  # noqa: E402
+from ffcuesplitter.exceptions import InvalidFileError  # noqa: E402
 
 WORKDIR = os.path.dirname(PATH)
-FILECUE_ASCII = os.path.join(WORKDIR, 'Three Samples_ASCII.cue')
-FILECUE_ISO = os.path.join(WORKDIR, 'Three Samples_ISO-8859-1.cue')
-MALFORMED_STR = os.path.join(WORKDIR, 'Malformed_titles_and comment.cue')
-OUTFORMAT = 'flac'
+FILECUE_ASCII = os.path.join(WORKDIR, "Three Samples_ASCII.cue")
+FILECUE_ISO = os.path.join(WORKDIR, "Three Samples_ISO-8859-1.cue")
+MALFORMED_STR = os.path.join(WORKDIR, "Malformed_titles_and comment.cue")
+OUTFORMAT = "flac"
 OVERWRITE = "always"
 
 
 class ParserCueSheetTestCase(unittest.TestCase):
     """
-    Test case to get data from cue sheet file
+    Test case to get data from cue sheet file.
     """
-    def setUp(self):
-        """
-        Method called to prepare the test fixture
-        """
-        self.args = {'outputdir': os.path.dirname(FILECUE_ISO),
-                     'outputformat': OUTFORMAT,
-                     'overwrite': OVERWRITE,
-                     'testpatch': True,
-                     }
 
-    def test_invalid_file(self):
+    def setUp(self) -> None:
         """
-        test to assert InvalidFileError exception
+        Method called to prepare the test fixture.
         """
-        fname = {'filename': '/invalid/file.cue'}
+        self.args = {
+            "outputdir": os.path.dirname(FILECUE_ISO),
+            "outputformat": OUTFORMAT,
+            "overwrite": OVERWRITE,
+            "testpatch": True,
+        }
+
+    def test_invalid_file(self) -> None:
+        """
+        Test to assert InvalidFileError exception.
+        """
+        fname = {"filename": "/invalid/file.cue"}
 
         with self.assertRaises(InvalidFileError):
-            FFCueSplitter(**{**self.args, **fname})
+            FFCueSplitter(**(self.args | fname))
 
-    def test_tracks_with_iso_file_encoding(self):
+    def test_tracks_with_iso_file_encoding(self) -> None:
         """
-        test cuefile parsing with ISO-8859-1 encoding
+        Test cuefile parsing with ISO-8859-1 encoding.
         """
-        args = {'filename': FILECUE_ISO, 'characters_encoding': 'ISO-8859-1'}
-        split = FFCueSplitter(**{**self.args, **args})
+        args = {"filename": FILECUE_ISO, "characters_encoding": "ISO-8859-1"}
+        split = FFCueSplitter(**(self.args | args))
         tracks = split.audiotracks
 
-        self.assertEqual(tracks[0]['FILE'], 'Three Samples.flac')
-        self.assertEqual(tracks[0]['END'], 88200)
-        self.assertEqual(tracks[1]['END'], 176400)
-        self.assertEqual(tracks[2]['START'], 176400)
-        self.assertEqual(tracks[2]['TITLE'], ('500 Hz, ISO-8859-1 '
-                                              '(è, é, ì, ò, à, ç, °)')
-                         )
+        self.assertEqual(tracks[0]["FILE"], "Three Samples.flac")
+        self.assertEqual(tracks[0]["END"], 88200)
+        self.assertEqual(tracks[1]["END"], 176400)
+        self.assertEqual(tracks[2]["START"], 176400)
+        self.assertEqual(
+            tracks[2]["TITLE"],
+            "500 Hz, ISO-8859-1 (è, é, ì, ò, à, ç, °)",
+        )
 
-    def test_tracks_with_ascii_file_encoding(self):
+    def test_tracks_with_ascii_file_encoding(self) -> None:
         """
-        test cuefile parsing with ASCII encoding
+        Test cuefile parsing with ASCII encoding.
         """
-        fname = {'filename': FILECUE_ASCII, 'characters_encoding': 'utf-8'}
-        split = FFCueSplitter(**{**self.args, **fname})
+        fname = {"filename": FILECUE_ASCII, "characters_encoding": "utf-8"}
+        split = FFCueSplitter(**(self.args | fname))
         tracks = split.audiotracks
 
-        self.assertEqual(tracks[0]['START'], 0)
-        self.assertEqual(tracks[1]['START'], 88200)
-        self.assertEqual(tracks[2]['DURATION'], 2.0)
-        self.assertEqual(tracks[2]['ALBUM'], 'Test Samples ASCII')
+        self.assertEqual(tracks[0]["START"], 0)
+        self.assertEqual(tracks[1]["START"], 88200)
+        self.assertEqual(tracks[2]["DURATION"], 2.0)
+        self.assertEqual(tracks[2]["ALBUM"], "Test Samples ASCII")
 
 
 class FFmpegArgumentsTestCase(unittest.TestCase):
     """
-    Test case to get data from FFmpeg arguments building
+    Test case to get data from FFmpeg arguments building.
     """
-    def setUp(self):
-        """
-        Method called to prepare the test fixture
-        """
-        self.args = {'outputdir': os.path.dirname(FILECUE_ISO),
-                     'outputformat': OUTFORMAT,
-                     'overwrite': OVERWRITE,
-                     'dry': True,
-                     'testpatch': True,
-                     'characters_encoding': 'utf-8',
-                     }
 
-    def test_ffmpeg_arguments(self):
+    def setUp(self) -> None:
         """
-        test argument strings and titletrack names
+        Method called to prepare the test fixture.
         """
-        fname = {'filename': FILECUE_ASCII}
-        split = FFCueSplitter(**{**self.args, **fname})
-        split.kwargs['tempdir'] = os.path.abspath('.')
+        self.args = {
+            "outputdir": os.path.dirname(FILECUE_ISO),
+            "outputformat": OUTFORMAT,
+            "overwrite": OVERWRITE,
+            "dry": True,
+            "testpatch": True,
+            "characters_encoding": "utf-8",
+        }
+
+    def test_ffmpeg_arguments(self) -> None:
+        """
+        Test argument strings and titletrack names.
+        """
+        fname = {"filename": FILECUE_ASCII}
+        split = FFCueSplitter(**(self.args | fname))
+        split.kwargs["tempdir"] = os.path.abspath(".")
         tracks = split.audiotracks
         data = split.commandargs(tracks)
-        self.assertEqual(data['recipes'][0][0].split()[0], '"ffmpeg"')
-        self.assertEqual(data['recipes'][0][1]['titletrack'],
-                         '01 - 300 Hz, ASCII.flac')
-        self.assertEqual(data['recipes'][1][1]['titletrack'],
-                         '02 - 400 Hz, ASCII.flac')
-        self.assertEqual(data['recipes'][2][1]['titletrack'],
-                         '03 - 500 Hz, ASCII (è, é, ì, ò, à, ç, °).flac')
+        self.assertEqual(data["recipes"][0][0].split()[0], "ffmpeg")
+        self.assertEqual(
+            data["recipes"][0][1]["titletrack"],
+            "01 - 300 Hz, ASCII.flac",
+        )
+        self.assertEqual(
+            data["recipes"][1][1]["titletrack"],
+            "02 - 400 Hz, ASCII.flac",
+        )
+        self.assertEqual(
+            data["recipes"][2][1]["titletrack"],
+            "03 - 500 Hz, ASCII (è, é, ì, ò, à, ç, °).flac",
+        )
 
-    def test_track_durations(self):
+    def test_track_durations(self) -> None:
         """
-        test durations of the tracks in seconds
+        Test durations of the tracks in seconds.
         """
-        fname = {'filename': FILECUE_ASCII}
-        split = FFCueSplitter(**{**self.args, **fname})
-        split.kwargs['tempdir'] = os.path.abspath('.')
+        fname = {"filename": FILECUE_ASCII}
+        split = FFCueSplitter(**(self.args | fname))
+        split.kwargs["tempdir"] = os.path.abspath(".")
         tracks = split.audiotracks
         data = split.commandargs(tracks)
-        self.assertEqual(data['recipes'][0][1]['duration'], 2.0)
-        self.assertEqual(data['recipes'][1][1]['duration'], 2.0)
-        self.assertEqual(data['recipes'][2][1]['duration'], 2.0)
+        self.assertEqual(data["recipes"][0][1]["duration"], 2.0)
+        self.assertEqual(data["recipes"][1][1]["duration"], 2.0)
+        self.assertEqual(data["recipes"][2][1]["duration"], 2.0)
 
 
 class MalformedStringsTestCase(unittest.TestCase):
@@ -132,55 +139,63 @@ class MalformedStringsTestCase(unittest.TestCase):
     Test case to prove the parser's effectiveness with
     malformed CUE file strings.
     """
-    def setUp(self):
-        """
-        Method called to prepare the test fixture
-        """
-        self.args = {'outputdir': os.path.dirname(MALFORMED_STR),
-                     'outputformat': OUTFORMAT,
-                     'overwrite': OVERWRITE,
-                     'dry': True,
-                     'testpatch': True,
-                     'characters_encoding': 'utf-8',
-                     }
 
-    def test_matadata_title_tracks(self):
+    def setUp(self) -> None:
+        """
+        Method called to prepare the test fixture.
+        """
+        self.args = {
+            "outputdir": os.path.dirname(MALFORMED_STR),
+            "outputformat": OUTFORMAT,
+            "overwrite": OVERWRITE,
+            "dry": True,
+            "testpatch": True,
+            "characters_encoding": "utf-8",
+        }
+
+    def test_metadata_title_tracks(self) -> None:
         """
         Tests the parser's effectiveness on malformed titles to
         be added to the `-metadata` arguments passed to FFmpeg.
         """
-        fname = {'filename': MALFORMED_STR}
-        split = FFCueSplitter(**{**self.args, **fname})
-        split.kwargs['tempdir'] = os.path.abspath('.')
+        fname = {"filename": MALFORMED_STR}
+        split = FFCueSplitter(**(self.args | fname))
+        split.kwargs["tempdir"] = os.path.abspath(".")
         tracks = split.audiotracks
-        self.assertEqual(tracks[0].get('TITLE', ''),
-                         "This is a 'Malformed title")
-        self.assertEqual(tracks[1].get('TITLE', ''),
-                         "Another two seconds of \\\"malformed TITLE")
-        self.assertEqual(tracks[2].get('TITLE', ''),
-                         "Again? Yes\\\", 'unfortunately', \\\"another "
-                         "malformed\\\" title.")
+        self.assertEqual(
+            tracks[0].get("TITLE", ""),
+            "This is a 'Malformed title",
+        )
+        self.assertEqual(
+            tracks[1].get("TITLE", ""),
+            'Another two seconds of "malformed TITLE',
+        )
+        self.assertEqual(
+            tracks[2].get("TITLE", ""),
+            'Again? Yes", \'unfortunately\', "another malformed" title.',
+        )
 
-    def test_metadata_comment(self):
+    def test_metadata_comment(self) -> None:
         """
         Tests the parser's effectiveness on malformed comment to
         be added to the `-metadata` argument passed to FFmpeg.
         """
-        fname = {'filename': MALFORMED_STR}
-        split = FFCueSplitter(**{**self.args, **fname})
-        split.kwargs['tempdir'] = os.path.abspath('.')
+        fname = {"filename": MALFORMED_STR}
+        split = FFCueSplitter(**(self.args | fname))
+        split.kwargs["tempdir"] = os.path.abspath(".")
         tracks = split.audiotracks
-        self.assertEqual(tracks[0].get('COMMENT', ''),
-                         ("Test with \\\"malformed COMMENT\\\" and 'some' "
-                          "malformed 'TITLE"))
+        self.assertEqual(
+            tracks[0].get("COMMENT", ""),
+            "Test with \"malformed COMMENT\" and 'some' malformed 'TITLE",
+        )
 
 
-def main():
+def main() -> None:
     """
-    Run
+    Run tests.
     """
     unittest.main()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

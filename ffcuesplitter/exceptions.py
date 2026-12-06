@@ -1,12 +1,12 @@
 """
 Name: exceptions.py
-Porpose: defines class Exceptions for ffcuesplitter
+Purpose: defines class Exceptions for ffcuesplitter
 Platform: all
 Writer: jeanslack <jeanlucperni@gmail.com>
 license: GPL3
 Copyleft: (C) 2026 Gianluca Pernigotto <jeanlucperni@gmail.com>
-Rev: June 10 2025
-Code checker: flake8 and pylint
+Rev: December 05 2026
+Code checker: ruff
 ####################################################################
 
 This file is part of FFcuesplitter.
@@ -26,21 +26,21 @@ This file is part of FFcuesplitter.
 """
 
 
-class FFMpegError(Exception):
-    """Excepion raised by FFMpeg class"""
+class FFCueSplitterError(Exception):
+    """Base exception raised by FFcuesplitter."""
 
 
-class FFProbeError(Exception):
-    """Excepion raised by FFProbe class"""
+class FFMpegError(FFCueSplitterError):
+    """Exception raised by FFMpeg class."""
 
 
-class InvalidFileError(Exception):
+class FFProbeError(FFCueSplitterError):
+    """Exception raised by FFProbe class."""
+
+
+class InvalidFileError(FFCueSplitterError):
     """Exception type raised when CUE file is invalid."""
 
 
-class FFCueSplitterError(Exception):
-    """Exception raised in all other cases."""
-
-
-class ParserError(Exception):
-    """Exception raised parsing file cue."""
+class ParserError(FFCueSplitterError):
+    """Exception raised parsing cue file."""

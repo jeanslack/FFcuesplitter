@@ -1,14 +1,13 @@
-# -*- coding: UTF-8 -*-
 """
 Name: ffprobe.py
-Porpose: simple cross-platform wrap for ffprobe
+Purpose: simple cross-platform wrap for ffprobe
 Compatibility: Python3
 Platform: all
 Author: Gianluca Pernigotto <jeanlucperni@gmail.com>
 Copyleft: (C) 2026 Gianluca Pernigotto <jeanlucperni@gmail.com>
 license: GPL3
-Rev: June 10 2025
-Code checker: flake8, pylint
+Rev: Dec.06.2026
+Code checker: ruff
 ########################################################
 
 This file is part of FFcuesplitter.
@@ -26,21 +25,24 @@ This file is part of FFcuesplitter.
    You should have received a copy of the GNU General Public License
    along with FFcuesplitter.  If not, see <http://www.gnu.org/licenses/>.
 """
-import subprocess
-import shlex
-import platform
+
+from __future__ import annotations
+
 import json
-from ffcuesplitter.utils import Popen
+import os
+import subprocess
+from typing import Any
+
 from ffcuesplitter.exceptions import FFProbeError
 
 
-def ffprobe(filename, cmd='ffprobe'):
+def ffprobe(filename: str, cmd: str = "ffprobe") -> dict[str, Any]:
     """
     Run ffprobe subprocess on the specified file.
 
     Raises:
-        `FFProbeError` from `FileNotFoundError` or from `OSError`.
-        `FFProbeError` if `error` from `proc.communicate`.
+        `FFProbeError` from `OSError` or invalid JSON output.
+        `FFProbeError` if `error` from `subprocess.run`.
         `FFProbeError` if the given file is invalid.
     Return:
         A JSON representation of the ffprobe output.
@@ -48,38 +50,53 @@ def ffprobe(filename, cmd='ffprobe'):
         >>> from ffcuesplitter.ffprobe import ffprobe
         >>> probe = ffprobe(filename, cmd='/usr/bin/ffprobe')
     """
-    args = (f'"{cmd}" -show_format -show_streams -of json '
-            f'-loglevel error -hide_banner "{filename}"'
-            )
-    args = shlex.split(args) if platform.system() != 'Windows' else args
-    output = None
-    unchunkable = 'Invalid or non-splittable source file'
+    args = [
+        cmd,
+        "-show_format",
+        "-show_streams",
+        "-of",
+        "json",
+        "-loglevel",
+        "error",
+        "-hide_banner",
+        filename,
+    ]
+    creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    unchunkable = (
+        f'"{filename}"\nffprobe: Invalid or non-splittable source file'
+    )
 
     try:
-        with Popen(args,
-                   stdout=subprocess.PIPE,
-                   stderr=subprocess.PIPE,
-                   universal_newlines=True,
-                   bufsize=1,
-                   encoding='utf8',
-                   ) as proc:
-            output, error = proc.communicate()
-
-            if error:
-                raise FFProbeError(f'ffprobe: {error}')
-
-    except (OSError, FileNotFoundError) as excepterr:
+        proc = subprocess.run(
+            args,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=creationflags,
+            check=False,
+        )
+    except OSError as excepterr:
         raise FFProbeError(excepterr) from excepterr
 
-    if output:
-        output = json.loads(output)
-        if output['format'].get('duration'):
-            dur = output['format'].get('duration')
-            if int(float(dur)) == 0:
-                raise FFProbeError(f'"{filename}"\nffprobe: {unchunkable}')
-        else:
-            raise FFProbeError(f'"{filename}"\nffprobe: {unchunkable}')
-    else:
-        raise FFProbeError(f'"{filename}"\nffprobe: {unchunkable}')
+    if proc.returncode != 0 or proc.stderr:
+        raise FFProbeError(f"ffprobe: {proc.stderr.strip()}")
 
-    return output
+    if not proc.stdout:
+        raise FFProbeError(unchunkable)
+
+    try:
+        data: dict[str, Any] = json.loads(proc.stdout)
+    except json.JSONDecodeError as excepterr:
+        raise FFProbeError(
+            f"ffprobe: Invalid JSON output: {excepterr}"
+        ) from excepterr
+
+    dur = data.get("format", {}).get("duration")
+    try:
+        if dur is None or float(dur) <= 0:
+            raise FFProbeError(unchunkable)
+    except (ValueError, TypeError) as excepterr:
+        raise FFProbeError(unchunkable) from excepterr
+
+    return data
