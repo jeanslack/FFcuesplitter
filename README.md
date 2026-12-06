@@ -1,6 +1,6 @@
 # FFcuesplitter - FFmpeg-based audio splitter for CDDA images associated with .cue files .
 
-[![Image](https://img.shields.io/static/v1?label=python&logo=python&message=3.10%20|%203.11%20|%203.12%20|%203.13|%203.14&color=blue)](https://www.python.org/downloads/)
+[![Image](https://img.shields.io/static/v1?label=python&logo=python&message=3.11%20|%203.12%20|%203.13|%203.14|%203.15&color=blue)](https://www.python.org/downloads/)
 [![Python application](https://github.com/jeanslack/FFcuesplitter/actions/workflows/CI.yml/badge.svg)](https://github.com/jeanslack/FFcuesplitter/actions/workflows/CI.yml)
 
 FFcuesplitter is a multi-platform CUE sheet splitter entirely based on FFmpeg.

@@ -14,4 +14,5 @@ Rev: December 24 2022
 
 if __name__ == "__main__":
     from ffcuesplitter import main
+
     main.main()
