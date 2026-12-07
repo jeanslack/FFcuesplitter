@@ -77,8 +77,16 @@ and saves them in the `my_awesome_tracklist` directory.
 >>> from ffcuesplitter.cuesplitter import FFCueSplitter
 >>> getdata = FFCueSplitter(**kwargs)
 >>> tracks = getdata.audiotracks  # get all tracks data
+```
+> [!IMPORTANT]
+> **Update in version 1.1.1**
+> 
+> when using `dry=False` (default), the `commandargs()` method returns FFmpeg command arguments recipes as a `list` object, whereas it returns them as a `str` object when `dry=True`. This makes the output of this method dynamic and adaptable to the intended use case.
+
+```python
 >>> getdata.commandargs(tracks)  # get FFmpeg command/arguments recipes.
 ```
+
 #### Getting additionals data
 
 ```python
