@@ -80,6 +80,12 @@ class FFCueSplitter(FFMpeg):
         >>> tracks = getdata.audiotracks
         >>> getdata.commandargs(tracks)
 
+        IMPORTANT: Using `dry=False` (default), the `commandargs()`
+        method returns FFmpeg command arguments as a list object,
+        whereas it returns them as a str object when `dry=True`.
+        This makes the output of this method dynamic and adaptable
+        to the intended use case.
+
         Get additional data:
 
         >>> getdata.cue.meta.data  # CD info
@@ -129,6 +135,8 @@ class FFCueSplitter(FFMpeg):
         dry:
                 with `True`, perform the dry run with no changes
                 done to filesystem. Default is `False`.
+                Note that the `dry` option affects the type of objects
+                returned by the `commandargs()` method (see above).
         prg_loglevel:
                 Set the logging level of tracking events to console,
                 one of ("error", "warning", "info", "debug"),
