@@ -9,7 +9,7 @@ contained in the associated **"CUE"** sheet. It supports multiple CUE sheet
 encodings (via charset-normalizer) and many input formats (due to FFmpeg), including 
 APE format, without need installing extra audio libs and packages. It has the ability 
 to accept both files and directories as input while also working in recursive mode. It can 
-be used either as a [Python module](https://github.com/jeanslack/FFcuesplitter#using-python) 
+be used either as a [API](https://github.com/jeanslack/FFcuesplitter#using-python) 
 or from the [command line](https://github.com/jeanslack/FFcuesplitter#using-command-line).
 
 ## Features

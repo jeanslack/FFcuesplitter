@@ -106,7 +106,7 @@ class FFmpegArgumentsTestCase(unittest.TestCase):
         split.kwargs["tempdir"] = os.path.abspath(".")
         tracks = split.audiotracks
         data = split.commandargs(tracks)
-        self.assertEqual(data["recipes"][0][0].split()[0], "ffmpeg")
+        self.assertEqual(data["recipes"][0][0][0], "ffmpeg")
         self.assertEqual(
             data["recipes"][0][1]["titletrack"],
             "01 - 300 Hz, ASCII.flac",
