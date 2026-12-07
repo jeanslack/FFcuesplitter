@@ -1,5 +1,5 @@
-# This workflow will install Python dependencies, run tests and lint with multiple version of Python
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
+# This workflow will install Python dependencies, run tests and lint with Ruff
+# For more information see: https://github.com
 
 name: CI
 
@@ -14,13 +14,13 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    # runs-on: ${{ matrix.os }}
+    #runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        # os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-        
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
     - uses: actions/checkout@v6
@@ -38,3 +38,4 @@ jobs:
     - name: Run unit tests
       run: |
         python3 -m unittest tests/test.py
+
