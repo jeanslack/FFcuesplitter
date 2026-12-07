@@ -178,7 +178,7 @@ class FFMpeg:
 
     def commandargs(
         self, audiotracks: Sequence[dict[str, Any]]
-    ) -> dict[str, list[tuple[list, dict[str, Any]]]]:
+    ) -> dict[str, list[tuple[str | list[str], dict[str, Any]]]]:
         """
         Builds the FFmpeg command argument and assigns
         the corresponding duration and name to each audio track.
@@ -188,13 +188,17 @@ class FFMpeg:
         Returns:
             dict(recipes)
         """
-        data: list[tuple[list, dict[str, Any]]] = []
+        data: list[tuple[str | list[str], dict[str, Any]]] = []
         total_tracks = len(audiotracks)
+        is_dry = self.kwargs.get("dry", False)
 
         for track in audiotracks:
             cmdlist, name = self._build_cmdlist(track, total_tracks)
+            recipe_cmd: str | list[str] = (
+                self._format_cmd_recipe(cmdlist) if is_dry else cmdlist
+            )
             args = (
-                cmdlist,
+                recipe_cmd,
                 {"duration": track["DURATION"], "titletrack": name},
             )
             data.append(args)
