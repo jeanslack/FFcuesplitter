@@ -16,8 +16,8 @@ The biggest likely performance cost is the FFmpeg work per track, especially for
 In practice, FFmpeg decoding/encoding is likely to dominate; the quadratic lookup and recursive-scan memory use are more noticeable with unusually large inputs. These are code-based risks, not measured bottlenecks.
 --------------------------------------------------
 
-Fix flushing on writting log file?
-Fix /debian dir
+Fix flushing on writting log file (?)
+[DONE] Fix /debian dir
 --------------------------------------------------
 
 

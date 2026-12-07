@@ -9,7 +9,7 @@ Platform: all platforms
 Writer: jeanslack <jeanlucperni@gmail.com>
 license: GPL3
 Copyleft: (C) 2026 Gianluca Pernigotto <jeanlucperni@gmail.com>
-Rev: December 24 2022
+Rev: Dec.07.2026
 """
 
 if __name__ == "__main__":
