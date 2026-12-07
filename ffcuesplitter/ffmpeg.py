@@ -167,63 +167,6 @@ class FFMpeg:
         ]
         return cmdlist, name
 
-    # def _build_cmdlist(
-    #     self, track: dict[str, Any], total_tracks: int
-    # ) -> tuple[list[str], str]:
-    #     """
-    #     Builds the FFmpeg command arguments as a list of strings
-    #     and returns both the command list and the output filename.
-    #     """
-    #     codec_args, suffix = self.codec_setup(track["FILE"])
-    #     meters = {
-    #         "tqdm": "-progress pipe:1 -nostats -nostdin",
-    #         "standard": "",
-    #     }
-    #     meter_args = split_args(meters[self.kwargs["progress_meter"]])
-    #     fpath = os.path.join(self.kwargs["dirname"], track["FILE"])
-    #     start_sec = str(round(track["START"] / 44100, 6))
-    #     end_sec = (
-    #         str(round(track["END"] / 44100, 6)) if "END" in track else None
-    #     )
-    #
-    #     metadata = {
-    #         "ARTIST": track.get("PERFORMER", ""),
-    #         "ALBUM": track.get("ALBUM", ""),
-    #         "TITLE": track.get("TITLE", ""),
-    #         "TRACK": f"{track['TRACK_NUM']}/{total_tracks}",
-    #         "DISCNUMBER": track.get("DISCNUMBER", ""),
-    #         "GENRE": track.get("GENRE", ""),
-    #         "DATE": track.get("DATE", ""),
-    #         "COMMENT": track.get("COMMENT", ""),
-    #         "DISCID": track.get("DISCID", ""),
-    #     }
-    #     meta_args: list[str] = []
-    #     for key, val in metadata.items():
-    #         meta_args.extend(["-metadata", f"{key}={val}"])
-    #
-    #     num = str(track["TRACK_NUM"]).zfill(2)
-    #     trk = track["FILE_TITLE"]
-    #     filetitle = sanitize(trk) or "Untitled"
-    #     name = f"{num} - {filetitle}.{suffix}"
-    #     outpath = os.path.join(self.kwargs["tempdir"], name)
-    #
-    #     cmdlist = [
-    #         self.kwargs["ffmpeg_cmd"],
-    #         *opt_arg("-loglevel", self.kwargs["ffmpeg_loglevel"]),
-    #         *meter_args,
-    #         "-i",
-    #         fpath,
-    #         "-ss",
-    #         start_sec,
-    #         *opt_arg("-to", end_sec),
-    #         *meta_args,
-    #         *codec_args,
-    #         *split_args(self.kwargs["ffmpeg_add_params"]),
-    #         "-y",
-    #         outpath,
-    #     ]
-    #     return cmdlist, name
-
     @staticmethod
     def _format_cmd_recipe(cmdlist: list[str]) -> str:
         """
@@ -235,9 +178,9 @@ class FFMpeg:
 
     def commandargs(
         self, audiotracks: Sequence[dict[str, Any]]
-    ) -> dict[str, list[tuple[str, dict[str, Any]]]]:
+    ) -> dict[str, list[tuple[str | list[str], dict[str, Any]]]]:
         """
-        Builds the FFmpeg command argument string and assigns
+        Builds the FFmpeg command argument and assigns
         the corresponding duration and name to each audio track.
 
         It expects a sequence type object.
@@ -245,14 +188,17 @@ class FFMpeg:
         Returns:
             dict(recipes)
         """
-        data: list[tuple[str, dict[str, Any]]] = []
+        data: list[tuple[str | list[str], dict[str, Any]]] = []
         total_tracks = len(audiotracks)
+        is_dry = self.kwargs.get("dry", False)
 
         for track in audiotracks:
             cmdlist, name = self._build_cmdlist(track, total_tracks)
-            cmd_str = self._format_cmd_recipe(cmdlist)
+            recipe_cmd: str | list[str] = (
+                self._format_cmd_recipe(cmdlist) if is_dry else cmdlist
+            )
             args = (
-                cmd_str,
+                recipe_cmd,
                 {"duration": track["DURATION"], "titletrack": name},
             )
             data.append(args)

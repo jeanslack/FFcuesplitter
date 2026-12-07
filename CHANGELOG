@@ -1,5 +1,5 @@
 +--------------------------------+
-December 06 2026  Version 1.1.1
+December 07 2026  Version 1.1.1
 +--------------------------------+
 
   * Requires Python version >= 3.11 (Because Python3.10 EOL).
@@ -31,6 +31,9 @@ December 06 2026  Version 1.1.1
     replacing the previous approach that searched for the current track within
     `self.file.tracks` every time (which was O(n²)). #57
   * Fixed test cases py file. #57
+  * API changes: using `dry=False` (default) FFmpeg command arguments are now
+    list objects, using `dry=True` are str objects. This will make the resulting
+    output dynamic, depending on its intended use.
   * Fixed incorrect path string during message error. #56
 
 +--------------------------------+
