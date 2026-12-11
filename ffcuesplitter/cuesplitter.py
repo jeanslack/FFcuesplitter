@@ -61,6 +61,7 @@ class DataArgs:
     progress_meter: str = "standard"
     dry: bool = False
     prg_loglevel: str = "info"
+    auto_probe: bool = True
     testpatch: bool = False  # must be `True` only using test cases
 
     def asdict(self) -> dict[str, Any]:
@@ -141,6 +142,12 @@ class FFCueSplitter(FFMpeg):
                 Set the logging level of tracking events to console,
                 one of ("error", "warning", "info", "debug"),
                 default is `info`.
+        auto_probe:
+                With `True` (default), an automatic probing process
+                (*auto probing*) is performed to populate the `audiotracks`
+                and `probedata` attributes.
+                Use `auto_probe=False` if you want more control over the
+                flow of tasks, such as using a separate worker thread.
         testpatch:
                 Used for test cases only (do not use for normal tasks).
         """
@@ -170,8 +177,11 @@ class FFCueSplitter(FFMpeg):
         self.chars_enc: dict[str, Any] = {}  # characters encoding data
         self.cue: CueData | None = None  # data deflacue
         self.audiosource: str | None = None  # abs path to the src file name
+        self._sourcesplits: dict[str, list[dict[str, Any]]] = {}
 
         self.open_cuefile()  # requires to open cue file first
+        if self.kwargs["auto_probe"]:
+            self.probe_audio_sources()
 
     # -------------------------------------------------------------#
 
@@ -243,7 +253,8 @@ class FFCueSplitter(FFMpeg):
 
     def deflacue_object_handler(self) -> list[dict[str, Any]]:
         """
-        Handles `CueParser` data from deflacue.
+        Handles `CueParser` data from deflacue and builds
+        `self.audiotracks` without running `ffprobe` yet.
         Raises:
             FFCueSplitterError: if no source audio file found
         Returns:
@@ -295,13 +306,27 @@ class FFCueSplitter(FFMpeg):
             raise FFCueSplitterError(
                 "No valid audio tracks found in CUE sheet."
             )
-
+        self._sourcesplits = sourcesplits
         for chunk in sourcesplits.values():
-            if chunk:
-                self.audiotracks += self.get_track_durations(chunk)
+            self.audiotracks.extend(chunk)
 
         first_source = next(iter(sourcesplits))
         self.audiosource = os.path.join(self.kwargs["dirname"], first_source)
+
+        return self.audiotracks
+
+    # -------------------------------------------------------------#
+
+    def probe_audio_sources(self) -> list[dict[str, Any]]:
+        """
+        Runs `ffprobe` on each source audio file and updates
+        `self.audiotracks` with `DURATION` values and `self.probedata`.
+        Safe to run inside a background worker thread.
+        """
+        self.probedata = []
+        for chunk in self._sourcesplits.values():
+            if chunk:
+                self.get_track_durations(chunk)
 
         return self.audiotracks
 

@@ -29,7 +29,7 @@ or from the [command line](https://github.com/jeanslack/FFcuesplitter#using-comm
 
 ## Requires
 
-- Python >=3.10
+- Python >=3.11
 - [python3-charset-normalizer](https://pypi.org/project/charset-normalizer/)
 - [tqdm](https://pypi.org/project/tqdm/#description)
 - [FFmpeg](https://ffmpeg.org/) *(including ffprobe)*
@@ -92,6 +92,18 @@ and saves them in the `my_awesome_tracklist` directory.
 ```python
 >>> getdata.probedata  # ffprobe data of the sources audio files.
 >>> getdata.cue.meta.data  # get CD info.
+```
+
+#### Decoupling `ffprobe` execution (for GUI / background worker threads or any)
+
+If you are integrating `FFCueSplitter` into a graphical interface (GUI), you can set `auto_probe=False` during initialization to parse the CUE sheet immediately without blocking the main thread, and run `probe_audio_sources()` inside a background worker thread:
+
+```python
+>>> from ffcuesplitter.cuesplitter import FFCueSplitter
+>>> decoup = FFCueSplitter(filename="tests/Three Samples_ASCII.cue", auto_probe=False)
+>>> # `decoup.audiotracks` and `decoup.cue.meta.data` are already available here (without `DURATION`)
+>>> tracks = decoup.probe_audio_sources()  # run this inside your worker thread
+>>> cmdargs = decoup.commandargs(tracks)
 ```
 
 **For further information and other examples visit the [wiki page](https://github.com/jeanslack/FFcuesplitter/wiki)**
