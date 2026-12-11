@@ -68,7 +68,7 @@ Batch file processing to split and convert to default audio `flac` format.
 To splits the individual audio tracks into `ogg` format
 and saves them in the `my_awesome_tracklist` directory.
 
-**For further information and other examples visit the [wiki page](https://github.com/jeanslack/FFcuesplitter/wiki)**
+**For further information and more detailed examples, visit the specific [wiki page](https://github.com/jeanslack/FFcuesplitter/wiki/Command-Line-Usage)**
 ***
 
 ## Using Python
@@ -77,13 +77,6 @@ and saves them in the `my_awesome_tracklist` directory.
 >>> from ffcuesplitter.cuesplitter import FFCueSplitter
 >>> getdata = FFCueSplitter(**kwargs)
 >>> tracks = getdata.audiotracks  # get all tracks data
-```
-> [!IMPORTANT]
-> **Update in version 1.1.1**
-> 
-> when using `dry=False` (default), the `commandargs()` method returns FFmpeg command arguments recipes as a `list` object, whereas it returns them as a `str` object when `dry=True`. This makes the output of this method dynamic and adaptable to the intended use case.
-
-```python
 >>> getdata.commandargs(tracks)  # get FFmpeg command/arguments recipes.
 ```
 
@@ -94,19 +87,7 @@ and saves them in the `my_awesome_tracklist` directory.
 >>> getdata.cue.meta.data  # get CD info.
 ```
 
-#### Decoupling `ffprobe` execution (for GUI / background worker threads or any)
-
-If you are integrating `FFCueSplitter` into a graphical interface (GUI), you can set `auto_probe=False` during initialization to parse the CUE sheet immediately without blocking the main thread, and run `probe_audio_sources()` inside a background worker thread:
-
-```python
->>> from ffcuesplitter.cuesplitter import FFCueSplitter
->>> decoup = FFCueSplitter(filename="tests/Three Samples_ASCII.cue", auto_probe=False)
->>> # `decoup.audiotracks` and `decoup.cue.meta.data` are already available here (without `DURATION`)
->>> tracks = decoup.probe_audio_sources()  # run this inside your worker thread
->>> cmdargs = decoup.commandargs(tracks)
-```
-
-**For further information and other examples visit the [wiki page](https://github.com/jeanslack/FFcuesplitter/wiki)**
+**For further information and more detailed examples, visit the specific [wiki page](https://github.com/jeanslack/FFcuesplitter/wiki/Usage-from-Python)**
 ***
 
 ## Installation

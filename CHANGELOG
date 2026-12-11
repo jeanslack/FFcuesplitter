@@ -1,11 +1,15 @@
 +--------------------------------+
-December 10 2026  Version 1.1.2
+December 11 2026  Version 1.2.0
 +--------------------------------+
 
-* Added `auto_probe` parameter (default `True`) to `FFCueSplitter` and a new
-  public `probe_audio_sources()` method to decouple `ffprobe` execution from
-  CUE parsing, making the API safe and non-blocking for GUI worker threads.
-
+  * Added `auto_probe` parameter (default `True`) to `FFCueSplitter` and a new
+    public `probe_audio_sources()` method to decouple `ffprobe` execution from
+    CUE parsing, making the API safe and non-blocking for GUI worker threads.
+    #60
+  * Updated and expanded unit test suite (`tests/test.py`). #60
+  * Placed the temporary processing directory inside `outputdir` (with automatic
+    fallback to the system temp directory) so moving split tracks uses an
+    instant same-filesystem rename instead of copying large audio files. #61
 
 +--------------------------------+
 December 07 2026  Version 1.1.1
