@@ -37,7 +37,7 @@ from collections.abc import Sequence
 
 from ffcuesplitter.cuesplitter import FFCueSplitter
 from ffcuesplitter.exceptions import FFCueSplitterError
-from ffcuesplitter.utils import remove_source_file
+from ffcuesplitter.utils import makeoutputdirs, remove_source_file
 
 logger = logging.getLogger(__name__)
 
@@ -193,6 +193,27 @@ class FileSystemOperations(FFCueSplitter):
 
     # -------------------------------------------------------------#
 
+    @staticmethod
+    def _create_temp_dir(outputdir: str) -> tempfile.TemporaryDirectory[str]:
+        """
+        Creates a temporary directory inside `outputdir` so that moving
+        files uses an instant same-filesystem rename. Falls back to the
+        system temporary directory if `outputdir` does not support it.
+        """
+        try:
+            return tempfile.TemporaryDirectory(
+                prefix=".ffcuesplitter_",
+                dir=outputdir,
+            )
+        except OSError as err:
+            logger.warning(
+                "Could not create temp dir in '%s' (%s); "
+                "falling back to system temp dir.",
+                outputdir,
+                err,
+            )
+            return tempfile.TemporaryDirectory(prefix="ffcuesplitter_")
+
     def work_on_temporary_directory(self) -> None:
         """
         Automates the work in a temporary context using tempfile.
@@ -205,7 +226,15 @@ class FileSystemOperations(FFCueSplitter):
         if not self.audiotracks:
             raise FFCueSplitterError("No audio tracks")
 
-        with tempfile.TemporaryDirectory(prefix="ffcuesplitter_") as tmpdir:
+        outputdir = self.kwargs["outputdir"]
+        try:
+            makeoutputdirs(outputdir)
+        except ValueError as err:
+            raise FFCueSplitterError(
+                f"Unable to create output directory '{outputdir}': {err}"
+            ) from err
+
+        with self._create_temp_dir(outputdir) as tmpdir:
             self.kwargs["tempdir"] = tmpdir
             recipes = self.commandargs(self.audiotracks)
 
