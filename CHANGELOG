@@ -1,4 +1,13 @@
 +--------------------------------+
+December 10 2026  Version 1.1.2
++--------------------------------+
+
+* Added `auto_probe` parameter (default `True`) to `FFCueSplitter` and a new
+  public `probe_audio_sources()` method to decouple `ffprobe` execution from
+  CUE parsing, making the API safe and non-blocking for GUI worker threads.
+
+
++--------------------------------+
 December 07 2026  Version 1.1.1
 +--------------------------------+
 

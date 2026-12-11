@@ -78,6 +78,27 @@ class ParserCueSheetTestCase(unittest.TestCase):
         self.assertEqual(tracks[2]["DURATION"], 2.0)
         self.assertEqual(tracks[2]["ALBUM"], "Test Samples ASCII")
 
+    def test_decoupled_probe_audio_sources(self) -> None:
+        """
+        Test auto_probe=False and explicit probe_audio_sources() call.
+        """
+        args = {
+            "filename": FILECUE_ASCII,
+            "characters_encoding": "utf-8",
+            "auto_probe": False,
+        }
+        split = FFCueSplitter(**(self.args | args))
+
+        # Prima della chiamata a probe_audio_sources()
+        self.assertEqual(len(split.audiotracks), 3)
+        self.assertNotIn("DURATION", split.audiotracks[0])
+        self.assertEqual(split.probedata, [])
+
+        # Dopo la chiamata a probe_audio_sources()
+        tracks = split.probe_audio_sources()
+        self.assertEqual(tracks[0]["DURATION"], 2.0)
+        self.assertEqual(tracks[2]["DURATION"], 2.0)
+
 
 class FFmpegArgumentsTestCase(unittest.TestCase):
     """

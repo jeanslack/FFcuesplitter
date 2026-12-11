@@ -20,6 +20,20 @@ Fix flushing on writting log file (?)
 [DONE] Fix /debian dir
 --------------------------------------------------
 
+The main performance cost is likely the FFmpeg work itself: tracks are extracted sequentially, with one FFmpeg process launched per track. For albums with many tracks, process startup and repeated seeking add overhead, though encoding and disk I/O will usually dominate. See work_on_temporary_directory.
+
+Other potential bottlenecks:
+
+    Temporary output may be copied rather than renamed. TemporaryDirectory uses the system temp location, which may be on a different filesystem from the output directory. In that case, shutil.move can fall back to copying each large audio file and then deleting the temporary copy—extra disk I/O that can substantially slow completion. See move_files_to_outputdir and temporary-directory setup.
+
+    Automatic encoding detection reads the whole CUE file into memory, then the parser opens the file again. This is unlikely to matter for ordinary CUE sheets, but could be wasteful for unusually large files. See open_cuefile.
+
+    Recursive discovery traverses every directory entry, even though it only retains CUE files. On very large directory trees or slow/network filesystems, the full os.walk scan can take noticeable time. See find_files_recursively.
+
+    All FFmpeg command recipes are built and stored before processing starts. This is generally minor, but uses memory proportional to the number of tracks and delays the first extraction for exceptionally large batches. See commandargs.
+
+The highest-impact optimization to investigate would be placing the temporary directory on the output filesystem, avoiding a possible full-file copy after each split. Parallel track extraction could reduce elapsed time in some cases, but should be benchmarked: it may instead saturate disk bandwidth or CPU and increase resource usage.
+
 
 
 
