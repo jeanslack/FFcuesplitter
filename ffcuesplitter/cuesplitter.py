@@ -7,7 +7,7 @@ Platform: all
 Writer: jeanslack <jeanlucperni@gmail.com>
 license: GPL3
 Copyleft: (C) 2026 Gianluca Pernigotto <jeanlucperni@gmail.com>
-Rev: Dec.05.2026
+Rev: Dec.12.2026
 Code checker: ruff
 ####################################################################
 
@@ -81,12 +81,6 @@ class FFCueSplitter(FFMpeg):
         >>> tracks = getdata.audiotracks
         >>> getdata.commandargs(tracks)
 
-        IMPORTANT: Using `dry=False` (default), the `commandargs()`
-        method returns FFmpeg command arguments as a list object,
-        whereas it returns them as a str object when `dry=True`.
-        This makes the output of this method dynamic and adaptable
-        to the intended use case.
-
         Get additional data:
 
         >>> getdata.cue.meta.data  # CD info
@@ -137,7 +131,10 @@ class FFCueSplitter(FFMpeg):
                 with `True`, perform the dry run with no changes
                 done to filesystem. Default is `False`.
                 Note that the `dry` option affects the type of objects
-                returned by the `commandargs()` method (see above).
+                returned by the `commandargs()` method: Using `dry=False`
+                (default), the `commandargs()` method returns FFmpeg
+                command arguments as a list object, whereas it returns
+                them as a str object when `dry=True`.
         prg_loglevel:
                 Set the logging level of tracking events to console,
                 one of ("error", "warning", "info", "debug"),
@@ -215,10 +212,9 @@ class FFCueSplitter(FFMpeg):
         This method is called by `deflacue_object_handler` method.
 
         Returns:
-            An `audiotracks` object updated with a DURATION
+            A filtered `audiotracks` object updated with a DURATION
             key and a definition of time in seconds as a value
-            (of type float) for each track.
-
+            (of type float) for each valid track.
         """
         if self.kwargs["testpatch"]:
             probe: dict[str, Any] = {"format": {"duration": 6.000000}}
@@ -230,24 +226,38 @@ class FFCueSplitter(FFMpeg):
             self.probedata.append(probe)
 
         rate = 44100
-        durations: list[float] = []
-        for idx in range(len(audiotracks) - 1):  # minus last
-            trk = (
-                audiotracks[idx + 1]["START"] - audiotracks[idx]["START"]
-            ) / rate
-            durations.append(trk)
-
         total_duration = float(probe["format"]["duration"])
-        if not durations:
-            last = total_duration - (audiotracks[0]["START"] / rate)
-        else:
-            last = total_duration - sum(durations)
-        durations.append(last)
+        durations: list[float] = []
 
+        for idx in range(len(audiotracks)):
+            start_sec = audiotracks[idx]["START"] / rate
+
+            if idx < len(audiotracks) - 1:
+                end_sec = min(
+                    total_duration, audiotracks[idx + 1]["START"] / rate
+                )
+            else:
+                end_sec = total_duration
+
+            trk_duration = max(0.0, end_sec - start_sec)
+            durations.append(trk_duration)
+
+        valid_tracks: list[dict[str, Any]] = []
         for track_data, remain in zip(audiotracks, durations, strict=True):
-            track_data["DURATION"] = remain
+            if remain > 0.0:
+                track_data["DURATION"] = remain
+                valid_tracks.append(track_data)
+            else:
+                track_num = track_data.get("TRACK_NUM", "N/A")
+                title = track_data.get("TITLE", "Unknown")
+                logger.warning(
+                    "Skipping track %s ('%s'): start time exceeds "
+                    "audio file duration.",
+                    track_num,
+                    title,
+                )
 
-        return audiotracks
+        return valid_tracks
 
     # -------------------------------------------------------------#
 
@@ -322,11 +332,26 @@ class FFCueSplitter(FFMpeg):
         Runs `ffprobe` on each source audio file and updates
         `self.audiotracks` with `DURATION` values and `self.probedata`.
         Safe to run inside a background worker thread.
+
+        Raises:
+            FFCueSplitterError: If no valid audio tracks remain after
+                checking source duration.
+        Returns:
+            Updated list of valid audio track dictionaries.
         """
         self.probedata = []
+        valid_audiotracks: list[dict[str, Any]] = []
+
         for chunk in self._sourcesplits.values():
             if chunk:
-                self.get_track_durations(chunk)
+                valid_audiotracks.extend(self.get_track_durations(chunk))
+
+        self.audiotracks = valid_audiotracks
+
+        if not self.audiotracks:
+            raise FFCueSplitterError(
+                "No valid audio tracks found within source duration."
+            )
 
         return self.audiotracks
 

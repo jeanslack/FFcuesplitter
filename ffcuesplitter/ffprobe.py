@@ -6,7 +6,7 @@ Platform: all
 Author: Gianluca Pernigotto <jeanlucperni@gmail.com>
 Copyleft: (C) 2026 Gianluca Pernigotto <jeanlucperni@gmail.com>
 license: GPL3
-Rev: Dec.06.2026
+Rev: Dec.12.2026
 Code checker: ruff
 ########################################################
 
@@ -52,13 +52,19 @@ def ffprobe(filename: str, cmd: str = "ffprobe") -> dict[str, Any]:
     """
     args = [
         cmd,
-        "-show_format",
-        "-show_streams",
-        "-of",
-        "json",
+        "-hide_banner",
         "-loglevel",
         "error",
-        "-hide_banner",
+        "-select_streams",
+        "a:0",
+        "-show_entries",
+        (
+            "format=filename,format_name,duration:stream=codec_long_name,"
+            "codec_type,sample_fmt,sample_rate,channel_layout"
+        ),
+        "-of",
+        "json",
+        "-i",
         filename,
     ]
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
@@ -93,6 +99,10 @@ def ffprobe(filename: str, cmd: str = "ffprobe") -> dict[str, Any]:
         ) from excepterr
 
     dur = data.get("format", {}).get("duration")
+
+    if not data.get("streams"):
+        raise FFProbeError(unchunkable)
+
     try:
         if dur is None or float(dur) <= 0:
             raise FFProbeError(unchunkable)

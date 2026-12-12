@@ -1,15 +1,25 @@
 +--------------------------------+
-December 11 2026  Version 1.2.0
+December 12 2026  Version 1.2.0
 +--------------------------------+
 
   * Added `auto_probe` parameter (default `True`) to `FFCueSplitter` and a new
     public `probe_audio_sources()` method to decouple `ffprobe` execution from
     CUE parsing, making the API safe and non-blocking for GUI worker threads.
     #60
-  * Updated and expanded unit test suite (`tests/test.py`). #60
+  * Improved track duration calculation in `get_track_durations()` to properly
+    account for initial pre-gaps (`INDEX 01 > 00:00:00`), prevent negative
+    durations, and automatically skip tracks whose start time exceeds the
+    actual source audio file duration (raising `FFCueSplitterError` if no
+    valid tracks remain). #62
+  * Updated and expanded unit test suite (`tests/test.py`). #60 #62
   * Placed the temporary processing directory inside `outputdir` (with automatic
     fallback to the system temp directory) so moving split tracks uses an
     instant same-filesystem rename instead of copying large audio files. #61
+  * Optimized ffprobe command arguments: Include only essential stream data and
+    exclude unnecessary JSON keys, reducing the processing required for parsing
+    and the volume of JSON output, raising `FFProbeError` if no audio stream
+    is found. #62
+  * Update wiki page and class docstrings.
 
 +--------------------------------+
 December 07 2026  Version 1.1.1
