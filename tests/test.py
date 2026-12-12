@@ -13,7 +13,7 @@ PATH = os.path.realpath(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(PATH)))
 
 from ffcuesplitter.cuesplitter import FFCueSplitter  # noqa: E402
-from ffcuesplitter.exceptions import InvalidFileError  # noqa: E402
+from ffcuesplitter.exceptions import FFCueSplitterError, InvalidFileError  # noqa: E402
 
 WORKDIR = os.path.dirname(PATH)
 FILECUE_ASCII = os.path.join(WORKDIR, "Three Samples_ASCII.cue")
@@ -98,6 +98,40 @@ class ParserCueSheetTestCase(unittest.TestCase):
         tracks = split.probe_audio_sources()
         self.assertEqual(tracks[0]["DURATION"], 2.0)
         self.assertEqual(tracks[2]["DURATION"], 2.0)
+
+    def test_skip_tracks_exceeding_duration(self) -> None:
+        """
+        Test that tracks starting beyond source duration are skipped.
+        """
+        args = {
+            "filename": FILECUE_ASCII,
+            "characters_encoding": "utf-8",
+            "auto_probe": False,
+        }
+        split = FFCueSplitter(**(self.args | args))
+        # Simulate track 3 starting at 10.0s (beyond 6.0s testpatch duration)
+        split.audiotracks[2]["START"] = 10 * 44100
+
+        tracks = split.probe_audio_sources()
+        self.assertEqual(len(tracks), 2)
+        self.assertEqual(tracks[0]["DURATION"], 2.0)
+        self.assertEqual(tracks[1]["DURATION"], 4.0)
+
+    def test_all_tracks_exceeding_duration(self) -> None:
+        """
+        Test FFCueSplitterError when all tracks exceed source duration.
+        """
+        args = {
+            "filename": FILECUE_ASCII,
+            "characters_encoding": "utf-8",
+            "auto_probe": False,
+        }
+        split = FFCueSplitter(**(self.args | args))
+        for idx, track in enumerate(split.audiotracks, start=1):
+            track["START"] = (6 + idx) * 44100
+
+        with self.assertRaises(FFCueSplitterError):
+            split.probe_audio_sources()
 
 
 class FFmpegArgumentsTestCase(unittest.TestCase):
