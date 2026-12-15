@@ -55,6 +55,7 @@ class DataArgs:
     characters_encoding: str = "auto"
     del_orig_files: bool = False
     ffmpeg_cmd: str = "ffmpeg"
+    ffmpeg_default_args: str = "-hide_banner"
     ffmpeg_loglevel: str = "info"
     ffprobe_cmd: str = "ffprobe"
     ffmpeg_add_params: str = ""
@@ -119,12 +120,16 @@ class FFCueSplitter(FFMpeg):
                 Default is `auto`.
         ffmpeg_cmd:
                 an absolute path command of ffmpeg.
+        ffmpeg_default_args:
+                Additional parameters to be placed immediately after the
+                ffmpeg executable, which will influence the output behavior
+                (e.g., -hide_banner, -stats, etc.) Default is "-hide_banner".
         ffmpeg_loglevel:
                 one of ("error", "warning", "info", "verbose", "debug").
         ffprobe_cmd:
                 an absolute path command of ffprobe.
         ffmpeg_add_params:
-                additionals parameters of FFmpeg.
+                additionals parameters of FFmpeg (e.g. -b:a 320k).
         progress_meter:
                 one of ('tqdm', 'standard'), default is 'standard'.
         dry:

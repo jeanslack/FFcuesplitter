@@ -153,6 +153,7 @@ class FFMpeg:
 
         cmdlist = [
             self.kwargs["ffmpeg_cmd"],
+            *split_args(self.kwargs["ffmpeg_default_args"]),
             *opt_arg("-loglevel", self.kwargs["ffmpeg_loglevel"]),
             *meter_args,
             *pre_input_args,
