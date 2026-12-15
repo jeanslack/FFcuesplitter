@@ -1,5 +1,5 @@
 +--------------------------------+
-December 12 2026  Version 1.2.0
+December 15 2026  Version 1.2.0
 +--------------------------------+
 
   * Added `auto_probe` parameter (default `True`) to `FFCueSplitter` and a new
@@ -19,6 +19,7 @@ December 12 2026  Version 1.2.0
     exclude unnecessary JSON keys, reducing the processing required for parsing
     and the volume of JSON output, raising `FFProbeError` if no audio stream
     is found. #62
+  * Added the `ffmpeg_default_args` parameter to the public API constructor. #63
   * Update wiki page and class docstrings.
 
 +--------------------------------+
