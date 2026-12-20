@@ -163,7 +163,6 @@ class FFMpeg:
             *meta_args,
             *codec_args,
             *split_args(self.kwargs["ffmpeg_add_params"]),
-            "-y",
             outpath,
         ]
         return cmdlist, name
