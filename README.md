@@ -4,13 +4,13 @@
 [![Python application](https://github.com/jeanslack/FFcuesplitter/actions/workflows/CI.yml/badge.svg)](https://github.com/jeanslack/FFcuesplitter/actions/workflows/CI.yml)
 
 FFcuesplitter is a multi-platform CUE sheet splitter entirely based on FFmpeg.
-Splits big audio tracks and automatically embeds tags using the information
+Splits large audio tracks and automatically embeds tags using the information
 contained in the associated **"CUE"** sheet. It supports multiple CUE sheet
-encodings (via charset-normalizer) and many input formats (due to FFmpeg), including 
-APE format, without need installing extra audio libs and packages. It has the ability 
-to accept both files and directories as input while also working in recursive mode. It can 
-be used either as a [API](https://github.com/jeanslack/FFcuesplitter#using-python) 
-or from the [command line](https://github.com/jeanslack/FFcuesplitter#using-command-line).
+encodings (via charset-normalizer) and many input formats (due to FFmpeg), proprietary 
+APE format, without need installing extra audio libs and packages. It can accept both 
+files and directories as input, also working in recursive mode. It can be used either 
+as Python library [API](https://github.com/jeanslack/FFcuesplitter#using-python) 
+or from the command line [CLI](https://github.com/jeanslack/FFcuesplitter#using-command-line).
 
 ## Features
 
@@ -25,7 +25,7 @@ or from the [command line](https://github.com/jeanslack/FFcuesplitter#using-comm
 - Features automatic character set detection for CUE files (via [python3-charset-normalizer](https://pypi.org/project/charset-normalizer/)).
 - Ability to remove original file after conversion.
 - Works on Linux, MacOs, FreeBSD, Windows.
-- It can be used either as a Python module or from the command line.
+- It can be used either as a Python library or from the command line.
 
 ## Requires
 
@@ -92,7 +92,16 @@ and saves them in the `my_awesome_tracklist` directory.
 
 ## Installation
 
-`python3 -m pip install ffcuesplitter`
+- From PyPI: 
+ - `python3 -m pip install ffcuesplitter`
+
+- Ubuntu PPA:
+ - `sudo add-apt-repository ppa:jeanslack/ffcuesplitter`
+ - `sudo apt update`
+ - `sudo apt install ffcuesplitter`
+
+- Debian/Devuan binary Package:
+ - Please browse the [releases page](https://github.com/jeanslack/FFcuesplitter/releases)
 
 ## License and Copyright
 
