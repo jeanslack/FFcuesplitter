@@ -93,15 +93,15 @@ and saves them in the `my_awesome_tracklist` directory.
 ## Installation
 
 - From PyPI: 
- - `python3 -m pip install ffcuesplitter`
+  - `python3 -m pip install ffcuesplitter`
 
 - Ubuntu PPA:
- - `sudo add-apt-repository ppa:jeanslack/ffcuesplitter`
- - `sudo apt update`
- - `sudo apt install ffcuesplitter`
+  - `sudo add-apt-repository ppa:jeanslack/ffcuesplitter`
+  - `sudo apt update`
+  - `sudo apt install ffcuesplitter`
 
 - Debian/Devuan binary Package:
- - Please browse the [releases page](https://github.com/jeanslack/FFcuesplitter/releases)
+  - Please browse the [releases page](https://github.com/jeanslack/FFcuesplitter/releases) and download the ffcusplitter deb package.
 
 ## License and Copyright
 
