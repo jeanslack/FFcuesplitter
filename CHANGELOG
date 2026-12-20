@@ -1,4 +1,17 @@
 +--------------------------------+
+December 19 2026  Version 1.2.1
++--------------------------------+
+
+  * Updated debian/control
+  * Update debian/copyright
+  * Updated debian/rules
+  * Updated debian/upstream/metadata
+  * Updated debian/watch
+  * Updated pyproject.toml
+  * Added `-y` default flag to public API argument `ffmpeg_default_args`
+  * Removed hardcoded `-y` flag on ffmpeg build arguments.
+
++--------------------------------+
 December 15 2026  Version 1.2.0
 +--------------------------------+
 

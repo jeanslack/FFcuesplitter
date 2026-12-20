@@ -61,7 +61,6 @@ path = "ffcuesplitter/about.py"
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "debian",
     "ffcuesplitter",
     "man",
     "tests",
@@ -80,6 +79,7 @@ include = [
     ".pylintrc",
 ]
 exclude = [
+    "debian",
 ]
 [tool.hatch.build.targets.wheel]
 packages = ["ffcuesplitter"]

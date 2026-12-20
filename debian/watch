@@ -1,2 +1,2 @@
-# You must remove unused comment lines for the released package.
-version=3
+version=4
+https://github.com/jeanslack/FFcuesplitter/tags .*/archive/refs/tags/v?(\d[\d.]*)\.tar\.gz

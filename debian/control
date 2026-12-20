@@ -7,14 +7,14 @@ Build-Depends: debhelper-compat (= 13),
                pybuild-plugin-pyproject,
                python3-all,
                python3-hatchling
-Standards-Version: 4.5.1
+Standards-Version: 4.7.2
 Homepage: https://github.com/jeanslack/FFcuesplitter
 Rules-Requires-Root: no
 #Vcs-Git: https://salsa.debian.org/debian/ffcuesplitter.git
 #Vcs-Browser: https://salsa.debian.org/debian/ffcuesplitter
 #X-Python3-Version: >= 3.11
 
-Package: python3-ffcuesplitter
+Package: ffcuesplitter
 Architecture: all
 Multi-Arch: foreign
 Depends: ffmpeg,
@@ -22,13 +22,29 @@ Depends: ffmpeg,
          python3-tqdm,
          ${misc:Depends},
          ${python3:Depends}
-Description: command line audio splitter based on FFmpeg
- FFcuesplitter is a powerful, multi-platform CUE sheet splitter
- based on FFmpeg. Splits big audio tracks and automatically embeds
- tags using the information contained in the associated "CUE" sheet.
- It supports multiple CUE sheet encodings and many input formats
- (due to FFmpeg), including proprietary APE format, without need
- installing extra audio libs and packages. It has the ability to
- accept both files and directories as input while also working in
- recursive mode. It can be used either as a Python library or
- from the command line.
+Description: Command line audio splitter based on FFmpeg
+ FFcuesplitter is a multi-platform CUE sheet splitter based on FFmpeg.
+ Splits large audio files and automatically embeds tags using information
+ from the associated CUE file.
+ .
+ It supports multiple CUE sheet encodings and many input formats (due to
+ FFmpeg), including proprietary APE format, without need installing extra
+ audio libs and packages. It can accept both files and directories as input,
+ also working in recursive mode. It can be used either as a Python library
+ (API) or from the command line (CLI).
+ .
+ Main features include:
+  * Supports many input formats, due to FFmpeg.
+  * Convert to Wav, Flac, Ogg, Opus, and Mp3 formats.
+  * Ability to copy source codec and format without re-encoding.
+  * Batch mode processing is also available.
+  * Accepts both files and directories.
+  * Ability to perform recursive searches.
+  * Ability to generate audio collection directories
+    (Artist/Album/TrackNumber - Title).
+  * Auto-tag from CUE file data.
+  * Features automatic character set detection for CUE files
+    via python3-charset-normalizer.
+  * Ability to remove original file after conversion.
+  * Works on Linux, MacOs, FreeBSD, Windows.
+  * It can be used either as library or from the command line.
